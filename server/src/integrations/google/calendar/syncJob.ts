@@ -8,6 +8,7 @@ import {
   credentials as credentialsTable,
   events as eventsTable,
   integrations as integrationsTable,
+  households as householdsTable,
 } from '../../../db/schema.js';
 import { decryptJson, encryptJson } from '../../../auth/tokenStore.js';
 import { getAuthorizedClient } from '../oauth.js';
@@ -275,6 +276,11 @@ export async function syncGoogleCalendarIntegration(
           );
         }
       }
+    }
+
+    const calendarTimeZone = ctx.config.calendarTimeZone as string | undefined;
+    if (calendarTimeZone) {
+      await db.update(householdsTable).set({ timezone: calendarTimeZone });
     }
 
     await db

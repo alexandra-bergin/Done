@@ -123,6 +123,9 @@ export class GoogleCalendarAdapter implements IntegrationAdapter {
         if (pageToken) params.pageToken = pageToken;
 
         const resp = await calendar.events.list(params);
+        if (resp.data.timeZone) {
+          ctx.config.calendarTimeZone = resp.data.timeZone;
+        }
         const events = resp.data.items ?? [];
         for (const ev of events) {
           if (!ev.id) continue;

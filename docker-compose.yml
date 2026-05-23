@@ -32,7 +32,7 @@ services:
       REDIS_URL: redis://redis:6379
       PORT: "4000"
     volumes:
-      - ./data:/app/data
+      - ./server/data:/app/data
     depends_on:
       - redis
     expose:
@@ -50,7 +50,7 @@ services:
       DATABASE_URL: file:/app/data/family.db
       REDIS_URL: redis://redis:6379
     volumes:
-      - ./data:/app/data
+      - ./server/data:/app/data
     depends_on:
       - redis
       - api
@@ -67,7 +67,7 @@ services:
       DATABASE_URL: file:/app/data/family.db
       MCP_PORT: "4001"
     volumes:
-      - ./data:/app/data
+      - ./server/data:/app/data
     depends_on:
       - api
     expose:

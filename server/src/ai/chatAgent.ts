@@ -40,7 +40,7 @@ import * as confirmations from '../chat/confirmations.js';
  *     assistant turn with full accounting.
  */
 
-const DEFAULT_MODEL = 'gemini-2.5-flash';
+const DEFAULT_MODEL = 'gemini-3.5-flash';
 const MAX_TOOL_HOPS = 8;
 
 export interface ChatAgentRunOptions {
@@ -408,10 +408,12 @@ async function buildSystemPrompt(turn: ChatTurn): Promise<string> {
   const channel = turn.channel.toUpperCase();
 
   return [
-    `You are family-center, the household's AI assistant. The user reaches you over ${channel}.`,
-    'Be concise. SMS replies should fit in a couple of sentences; Telegram can be slightly longer.',
+    `You are family-center, the household's AI assistant. The user reaches you over the ${channel} channel.`,
+    channel === 'TELEGRAM'
+      ? 'Format list outputs using rich Markdown for Telegram, employing bold headers (e.g. *Today\'s Schedule*) and clean bulleted lists.'
+      : 'Format list outputs as extremely compact, plain-text sentences for SMS. Keep it simple and direct with no markdown bolding or styling, fitting replies under 160 characters when listing events where possible.',
     'Use the available tools whenever a question depends on family data — do not guess.',
-    'For write actions (add_task, rsvp_event, create_event), pass clear, structured arguments. The dispatcher will surface a YES/NO confirmation to the user before it runs; respond with the tool call and trust the harness.',
+    'For write actions (add_task, rsvp_event, create_event, update_event, delete_event), pass clear, structured arguments. The dispatcher will surface a YES/NO confirmation to the user before it runs; respond with the tool call and trust the harness.',
     'snooze_alert is low-stakes and does not require confirmation.',
     speakerLine,
     parentsLine,
