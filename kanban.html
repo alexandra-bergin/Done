@@ -163,7 +163,7 @@
 
   <!-- =========================== DONE =========================== -->
   <div class="col done">
-    <header class="col-h">Done <span class="count">7</span></header>
+    <header class="col-h">Done <span class="count">11</span></header>
     <div class="col-body">
 
       <div class="card done">
@@ -222,38 +222,45 @@
         <div class="paths">.env.example</div>
       </div>
 
+      <div class="card done">
+        <span class="id">B1</span><h3>Drizzle migrations folder generated</h3>
+        <div class="body">
+          <p>Migrations generated under <code>server/drizzle/</code> and applied cleanly to SQLite database.</p>
+        </div>
+        <div class="paths">server/drizzle/* · server/data/family.db</div>
+      </div>
+
+      <div class="card done">
+        <span class="id">B2</span><h3>Cron scheduler active</h3>
+        <div class="body">
+          <p><code>startScheduler()</code> is imported and called at startup in <code>server/src/index.ts</code>. Schedules are active for Calendar (15 min), Gmail (10 min), and Weather (daily).</p>
+        </div>
+        <div class="paths">server/src/jobs/scheduler.ts · server/src/index.ts</div>
+      </div>
+
+      <div class="card done">
+        <span class="id">B3</span><h3>Unused Nginx configuration deleted</h3>
+        <div class="body">
+          <p>Deleted Nginx configuration from the codebase as Caddy is used exclusively as reverse proxy.</p>
+        </div>
+        <div class="paths">docker/nginx.conf [DELETED]</div>
+      </div>
+
+      <div class="card done">
+        <span class="id">UI</span><h3>Integration Visualizer Dashboard</h3>
+        <div class="body">
+          <p>A sleek dark visualizer console at <code>/visualizer</code> allowing simulator SMS dispatch, family member allowlisting, email and OAuth status queries.</p>
+        </div>
+        <div class="paths">web/src/pages/Visualizer.tsx · server/src/routes/visualizer.ts</div>
+      </div>
+
     </div>
   </div>
 
   <!-- ========================= BLOCKED ========================= -->
   <div class="col blocked">
-    <header class="col-h">Blocked <span class="count">3</span></header>
+    <header class="col-h">Blocked <span class="count">0</span></header>
     <div class="col-body">
-
-      <div class="card blocked">
-        <span class="id">B1</span><h3>Drizzle migrations folder missing</h3>
-        <div class="body">
-          <p><code>server/drizzle/</code> doesn't exist — <code>pnpm db:migrate</code> will fail.</p>
-        </div>
-        <div class="crit">Fix: run <code>pnpm db:generate</code>, commit the generated SQL.</div>
-      </div>
-
-      <div class="card blocked">
-        <span class="id">B2</span><h3>Cron scheduler never started</h3>
-        <div class="body">
-          <p><code>startScheduler()</code> defined at <code>server/src/jobs/scheduler.ts:11</code> but never called. Calendar (15-min) + weather (5am) syncs silently won't fire.</p>
-        </div>
-        <div class="crit">Fix: import and call after <code>bootstrap()</code> resolves in <code>server/src/index.ts</code>.</div>
-      </div>
-
-      <div class="card blocked">
-        <span class="id">B3</span><h3>Unused <code>docker/nginx.conf</code></h3>
-        <div class="body">
-          <p>Caddy is the real reverse proxy; nginx.conf is unreferenced dead code.</p>
-        </div>
-        <div class="crit">Fix: delete the file (or document why it stays).</div>
-      </div>
-
     </div>
   </div>
 
