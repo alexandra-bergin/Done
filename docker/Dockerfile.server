@@ -1,0 +1,33 @@
+# syntax=docker/dockerfile:1.7
+FROM node:20-bookworm-slim AS base
+WORKDIR /app
+RUN corepack enable && corepack prepare pnpm@9.12.0 --activate
+
+FROM base AS deps
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml* ./
+COPY shared/package.json ./shared/
+COPY server/package.json ./server/
+COPY mcp/package.json ./mcp/
+COPY web/package.json ./web/
+RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
+    pnpm install --frozen-lockfile=false
+
+FROM deps AS build
+COPY tsconfig.base.json ./
+COPY shared ./shared
+COPY server ./server
+COPY mcp ./mcp
+RUN pnpm --filter @family-center/shared build && \
+    pnpm --filter @family-center/server build && \
+    pnpm --filter @family-center/mcp build
+
+FROM base AS runtime
+ENV NODE_ENV=production
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/shared ./shared
+COPY --from=build /app/server ./server
+COPY --from=build /app/mcp ./mcp
+COPY --from=build /app/package.json ./package.json
+WORKDIR /app/server
+EXPOSE 4000 4001
+CMD ["node", "dist/index.js"]

@@ -19,7 +19,7 @@ The vision specifies:
 - **Surfaces**: Web console (parents), read-only weekly view (grandparents), SMS/Telegram (kids + parents).
 - **Hosting**: self-hosted Docker stack. Bring-your-own Google API key.
 
-The existing scaffold at `../family-center/` is built against Google Gemini / @google/genai. **Stack migration is M0.1** below — first material work before any new workflow lands.
+The consolidated implementation layers are built against Google Gemini / @google/genai. **Stack migration is M0.1** below — first material work before any new workflow lands.
 
 ## Workflow inventory
 
@@ -53,7 +53,7 @@ This is the work that has to land before any workflow runs end-to-end.
 
 ### M0.1 Stack migration (Google Gemini / @google/genai)
 
-**Why**: Vision specifies Gemini 3.5 Flash + Agent Engine. The scaffold at `../family-center/` uses `@google/genai`. We unify on Google before building out workflows.
+**Why**: Vision specifies Gemini 3.5 Flash + Agent Engine. The codebase uses `@google/genai`. We unify on Google before building out workflows.
 
 **Touch points**:
 - `server/src/ai/chatAgent.ts` — rewrite against `@google/genai` `ai.models.generateContentStream` with function-calling.

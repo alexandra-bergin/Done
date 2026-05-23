@@ -1,0 +1,32 @@
+{
+	# Disable automatic HTTPS for local LAN deployments. Override the site block
+	# below with your real hostname when going public for real cert issuance.
+	auto_https off
+}
+
+:80, :443 {
+	# Webhook routes — preserve the path through to the API.
+	handle /webhooks/* {
+		reverse_proxy api:4000
+	}
+
+	# OAuth callback routes
+	handle /auth/* {
+		reverse_proxy api:4000
+	}
+
+	# REST API
+	handle /api/* {
+		reverse_proxy api:4000
+	}
+
+	# MCP HTTP+SSE transport (optional; stdio mode bypasses Caddy)
+	handle /mcp/* {
+		reverse_proxy mcp:4001
+	}
+
+	# Static frontend (Vite-built bundle)
+	handle {
+		reverse_proxy web:80
+	}
+}
