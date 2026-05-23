@@ -1,8 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { loginWithPassphrase } from '../lib/auth';
-import type { ApiError } from '../lib/api';
+import { loginWithPassphrase, isApiError } from '../lib/auth';
 
 /**
  * Single-input passphrase login. On success, invalidates the `me`
@@ -25,10 +24,9 @@ export function Login() {
       await queryClient.invalidateQueries({ queryKey: ['me'] });
       navigate('/', { replace: true });
     } catch (err) {
-      const apiErr = err as ApiError;
-      if (apiErr?.status === 401) {
+      if (isApiError(err) && err.status === 401) {
         setError('Wrong passphrase');
-      } else if (apiErr?.status === 400) {
+      } else if (isApiError(err) && err.status === 400) {
         setError('Enter a passphrase');
       } else {
         setError('Could not sign in. Try again.');
@@ -41,8 +39,10 @@ export function Login() {
   return (
     <main className="auth-shell">
       <form className="auth-card" onSubmit={handleSubmit}>
-        <h1 className="auth-title">family-center</h1>
-        <p className="auth-subtitle">Enter the household passphrase to continue.</p>
+        <div className="flex justify-center mb-2">
+          <img src="/logo.png" alt="done logo" className="h-16 object-contain" />
+        </div>
+        <p className="auth-subtitle text-center">Enter the household passphrase to continue.</p>
         <label className="auth-label" htmlFor="passphrase">
           Passphrase
         </label>

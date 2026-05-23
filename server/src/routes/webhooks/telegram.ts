@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from 'express';
 import { dispatch } from '../../chat/dispatcher.js';
 import { telegramChannel } from '../../integrations/channels/telegram/TelegramChannel.js';
+import { logger } from '../../lib/logger.js';
 
 const router: Router = Router();
 
@@ -11,6 +12,9 @@ const router: Router = Router();
  * `setWebhook`. The standard practice — given Telegram does not sign payloads
  * — is to embed a long random secret in the URL path and reject any request
  * whose `:secret` does not match `process.env.TELEGRAM_WEBHOOK_SECRET`.
+ *
+ * The secret's existence is validated at bootstrap (see `bootstrap.ts`); this
+ * handler just performs the per-request match.
  *
  * Flow:
  *   1. Compare `req.params.secret` to the env secret. 401 on mismatch.
@@ -25,13 +29,7 @@ const router: Router = Router();
  */
 router.post('/webhooks/telegram/:secret', async (req: Request, res: Response) => {
   const expected = process.env.TELEGRAM_WEBHOOK_SECRET;
-  if (!expected) {
-    // Defensive: refuse to accept any update if the env secret isn't
-    // configured, since otherwise an attacker could call us with any path.
-    res.status(500).json({ error: 'webhook_secret_not_configured' });
-    return;
-  }
-  if (req.params.secret !== expected) {
+  if (!expected || req.params.secret !== expected) {
     res.status(401).json({ error: 'invalid_secret' });
     return;
   }
@@ -44,9 +42,9 @@ router.post('/webhooks/telegram/:secret', async (req: Request, res: Response) =>
   try {
     turn = await telegramChannel.verifyInbound(req);
   } catch (err) {
-    console.warn(
-      '[webhooks/telegram] could not parse update',
-      err instanceof Error ? err.message : err,
+    logger.warn(
+      { err: err instanceof Error ? err.message : err },
+      'webhooks/telegram could not parse update',
     );
     res.status(200).json({ ok: true, ignored: true });
     return;
@@ -58,9 +56,9 @@ router.post('/webhooks/telegram/:secret', async (req: Request, res: Response) =>
   res.status(200).json({ ok: true });
 
   void dispatch(turn).catch((err) => {
-    console.error(
-      '[webhooks/telegram] dispatch failed',
-      err instanceof Error ? err : new Error(String(err)),
+    logger.error(
+      { err: err instanceof Error ? err.message : String(err) },
+      'webhooks/telegram dispatch failed',
     );
   });
 });

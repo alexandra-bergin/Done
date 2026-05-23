@@ -25,7 +25,7 @@ export type AuthGateState =
   | { status: 'unauthed' }
   | { status: 'error'; message: string };
 
-function isApiError(err: unknown): err is ApiError {
+export function isApiError(err: unknown): err is ApiError {
   return Boolean(err) && typeof err === 'object' && 'status' in (err as object);
 }
 

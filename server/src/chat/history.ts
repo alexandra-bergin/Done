@@ -120,16 +120,22 @@ export async function ensureSession(turn: ChatTurn): Promise<ChatSession> {
   };
 }
 
+const VALID_ROLES: ReadonlySet<ChatRole> = new Set<ChatRole>(['user', 'assistant', 'tool']);
+
 /**
  * Hydrate a JSON-decoded record from Redis or DB. JSON dates come back as
  * strings — re-wrap them as `Date` to satisfy `ChatTurnRecord`.
  */
 function reviveRecord(raw: unknown): ChatTurnRecord {
   const r = raw as Record<string, unknown>;
+  const role = r['role'];
+  if (typeof role !== 'string' || !VALID_ROLES.has(role as ChatRole)) {
+    throw new Error(`reviveRecord: invalid role ${JSON.stringify(role)}`);
+  }
   return {
     id: String(r['id']),
     sessionId: String(r['sessionId']),
-    role: r['role'] as ChatRole,
+    role: role as ChatRole,
     text: (r['text'] as string | null) ?? null,
     toolCalls: (r['toolCalls'] as unknown[] | null) ?? null,
     toolResults: (r['toolResults'] as unknown[] | null) ?? null,

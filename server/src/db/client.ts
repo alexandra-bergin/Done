@@ -14,6 +14,7 @@ export function getDb(): BetterSQLite3Database<typeof schema> {
   if (!_db) {
     _sqlite = new Database(resolveDbPath());
     _sqlite.pragma('journal_mode = WAL');
+    _sqlite.pragma('wal_autocheckpoint = 1000');
     _sqlite.pragma('foreign_keys = ON');
     _db = drizzle(_sqlite, { schema });
   }

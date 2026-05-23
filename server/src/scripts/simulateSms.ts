@@ -7,10 +7,11 @@ import { bootstrap } from '../bootstrap.js';
 import { dispatch } from '../chat/dispatcher.js';
 import { runWithMetrics, type AgentMetrics } from '../ai/chatAgent.js';
 import * as confirmations from '../chat/confirmations.js';
+import { logger } from '../lib/logger.js';
 import { eq, and } from 'drizzle-orm';
 
 async function main() {
-  console.log('--- STARTING SMS WORKFLOW SIMULATION ---');
+  logger.info('--- STARTING SMS WORKFLOW SIMULATION ---');
 
   const db = getDb();
 
@@ -18,11 +19,11 @@ async function main() {
   const members = await db.select().from(familyMembers).where(eq(familyMembers.name, 'Michael')).limit(1);
   const michael = members[0];
   if (!michael) {
-    console.error('Error: Michael not found in the database. Please run the seed script first.');
+    logger.error('Error: Michael not found in the database. Please run the seed script first.');
     process.exit(1);
   }
   const michaelId = michael.id;
-  console.log(`Resolved Michael member ID: ${michaelId}`);
+  logger.info({ michaelId }, 'Resolved Michael member ID');
 
   // 2. Ensure mock integration row exists to satisfy foreign key constraint
   const existingInteg = await db
@@ -41,19 +42,19 @@ async function main() {
       createdAt: new Date(),
       updatedAt: new Date(),
     });
-    console.log('Inserted mock_google_calendar_integration row.');
+    logger.info('Inserted mock_google_calendar_integration row.');
   }
 
   // 3. Initialize express app and run bootstrap to register tools and channels
   const app = express();
   const bootResult = await bootstrap(app);
-  console.log(`Bootstrap completed: ${bootResult.registeredAdapters.length} adapters, ${bootResult.registeredTools.length} tools registered.`);
+  logger.info({ adapters: bootResult.registeredAdapters.length, tools: bootResult.registeredTools.length }, 'Bootstrap completed');
 
   // 4. Override twilioSmsChannel.send to log to console
   twilioSmsChannel.send = async (to: string, message: string) => {
-    console.log(`\n>>> [OUTBOUND SMS TO ${to}] >>>`);
-    console.log(message);
-    console.log(`<<< [END OUTBOUND SMS] <<<\n`);
+    logger.info({ to }, '>>> [OUTBOUND SMS] >>>');
+    logger.info({ message }, 'sms body');
+    logger.info('<<< [END OUTBOUND SMS] <<<');
   };
 
   // 5. Define Custom Mock Agent
@@ -145,8 +146,8 @@ async function main() {
     receivedAt: new Date(),
   };
 
-  console.log(`\n=== TURN 1: Inbound SMS from +14159611212 ===`);
-  console.log(`Text: "${turn1.text}"`);
+  logger.info('=== TURN 1: Inbound SMS from +14159611212 ===');
+  logger.info({ text: turn1.text }, 'turn1 text');
   
   await dispatch(turn1, { agent: customAgent });
 
@@ -163,10 +164,10 @@ async function main() {
     .limit(1);
   const activeConfirmation = sessionRow[0] ? await confirmations.findActive(sessionRow[0].id) : null;
   if (activeConfirmation) {
-    console.log(`[Database Verify] Active confirmation stashed: ${activeConfirmation.toolName}`);
-    console.log(`[Database Verify] Tool input:`, activeConfirmation.toolInput);
+    logger.info({ toolName: activeConfirmation.toolName }, '[Database Verify] Active confirmation stashed');
+    logger.info({ toolInput: activeConfirmation.toolInput }, '[Database Verify] Tool input');
   } else {
-    console.error(`[Database Verify Error] No active confirmation stashed!`);
+    logger.error('[Database Verify Error] No active confirmation stashed!');
   }
 
   // 7. Turn 2: Texting "YES"
@@ -179,26 +180,26 @@ async function main() {
     receivedAt: new Date(),
   };
 
-  console.log(`\n=== TURN 2: Inbound SMS from +14159611212 ===`);
-  console.log(`Text: "${turn2.text}"`);
+  logger.info('=== TURN 2: Inbound SMS from +14159611212 ===');
+  logger.info({ text: turn2.text }, 'turn2 text');
 
   await dispatch(turn2, { agent: customAgent });
 
   // 8. Verify Event was written to the SQLite database
   const events = await db.select().from(eventsTable);
-  console.log(`\n=== DATABASE VERIFICATION ===`);
-  console.log(`Total events in SQLite: ${events.length}`);
+  logger.info('=== DATABASE VERIFICATION ===');
+  logger.info({ count: events.length }, 'Total events in SQLite');
   for (const e of events) {
-    console.log(`- Event ID: ${e.id}`);
-    console.log(`  Title: "${e.title}"`);
-    console.log(`  Start: ${e.startTs.toISOString()}`);
-    console.log(`  End: ${e.endTs?.toISOString()}`);
-    console.log(`  Location: "${e.location}"`);
-    console.log(`  Owners: ${JSON.stringify(e.ownerMemberIds)}`);
+    logger.info({ id: e.id, title: e.title, start: e.startTs.toISOString(), end: e.endTs?.toISOString(), location: e.location, owners: e.ownerMemberIds }, 'event');
+    
+    
+    
+    
+    
   }
-  console.log(`=============================\n`);
+  logger.info('=============================');
 
-  console.log('--- SIMULATION COMPLETED ---');
+  logger.info('--- SIMULATION COMPLETED ---');
 }
 
 main()
@@ -206,6 +207,6 @@ main()
     process.exit(0);
   })
   .catch((err) => {
-    console.error('Simulation script failed:', err);
+    logger.error({ err: err instanceof Error ? err.message : String(err) }, 'Simulation script failed');
     process.exit(1);
   });

@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { getDb, schema } from '../../db/client.js';
+import { logger } from '../../lib/logger.js';
 import {
   WeatherAdapter,
   weatherAdapter,
@@ -88,9 +89,9 @@ export async function runWeatherSync(
             });
           upserted += 1;
         } catch (err) {
-          console.warn(
-            `[weather] upsert failed for ${day.zip}/${day.date}`,
-            err,
+          logger.warn(
+            { zip: day.zip, date: day.date, err: err instanceof Error ? err.message : String(err) },
+            'weather: upsert failed',
           );
         }
       }
@@ -99,7 +100,7 @@ export async function runWeatherSync(
     return { upserted, zips };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    console.warn('[weather] sync failed', err);
+    logger.warn({ err: message }, 'weather: sync failed');
     return { upserted: 0, zips, error: message };
   }
 }

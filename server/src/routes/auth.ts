@@ -5,6 +5,7 @@ import {
   issueSession,
   requirePassphrase,
 } from '../auth/passphrase.js';
+import { checkLoginAttempt } from '../chat/rateLimit.js';
 import { getDb } from '../db/client.js';
 import { households as householdsTable } from '../db/schema.js';
 
@@ -48,7 +49,15 @@ const router: Router = Router();
  * On match: issues a signed session cookie and replies { ok: true }.
  * On mismatch / missing input: 401 { error: 'invalid_passphrase' }.
  */
-router.post('/auth/login', (req: Request, res: Response) => {
+router.post('/auth/login', async (req: Request, res: Response) => {
+  const ip = req.ip ?? req.socket.remoteAddress ?? 'unknown';
+  const rl = await checkLoginAttempt(ip);
+  if (!rl.allowed) {
+    res.setHeader('Retry-After', String(rl.retryAfterSec));
+    res.status(429).json({ error: 'too_many_attempts', retryAfterSec: rl.retryAfterSec });
+    return;
+  }
+
   const submitted =
     typeof req.body?.passphrase === 'string' ? (req.body.passphrase as string) : null;
   if (!submitted) {

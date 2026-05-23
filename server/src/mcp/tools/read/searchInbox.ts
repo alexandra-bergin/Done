@@ -28,10 +28,19 @@ export type SearchInboxOutput = InboxHit[];
 
 const SNIPPET_LEN = 200;
 
+// Snippets are concatenated into downstream LLM prompts, so we strip ASCII
+// control chars and Unicode zero-width / bidi-override codepoints, then cap
+// length. Limits prompt-injection surface from attacker-controlled email
+// bodies (e.g. hidden "ignore previous instructions" in zero-width text).
 function makeSnippet(body: string | null): string {
   if (!body) return '';
-  const cleaned = body.replace(/\s+/g, ' ').trim();
-  return cleaned.length > SNIPPET_LEN ? `${cleaned.slice(0, SNIPPET_LEN)}…` : cleaned;
+  const stripped = body
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u001F\u007F-\u009F]/g, ' ')
+    .replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u2064\uFEFF]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return stripped.length > SNIPPET_LEN ? `${stripped.slice(0, SNIPPET_LEN)}…` : stripped;
 }
 
 async function handler(input: SearchInboxInput): Promise<SearchInboxOutput> {

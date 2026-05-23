@@ -1,10 +1,4 @@
-{
-	# Disable automatic HTTPS for local LAN deployments. Override the site block
-	# below with your real hostname when going public for real cert issuance.
-	auto_https off
-}
-
-:80, :443 {
+{$DOMAIN_NAME::80} {
 	# Webhook routes — preserve the path through to the API.
 	handle /webhooks/* {
 		reverse_proxy api:4000

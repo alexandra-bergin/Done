@@ -16,6 +16,7 @@ import type {
 } from '../../../core/ChannelAdapter.js';
 import { getDb } from '../../../db/client.js';
 import { memberChannels } from '../../../db/schema.js';
+import { logger } from '../../../lib/logger.js';
 
 /** Hard SMS chunk size. Stays well under Twilio's 1600-segment limit and avoids
  *  multi-segment carrier billing surprises. */
@@ -260,7 +261,7 @@ export class TwilioSmsChannel implements ChannelAdapter {
         .limit(1);
       return rows[0]?.familyMemberId ?? null;
     } catch (err) {
-      console.warn('[twilio-sms] member_channels lookup failed', err);
+      logger.warn({ err: err instanceof Error ? err.message : String(err) }, 'twilio-sms: member_channels lookup failed');
       return null;
     }
   }

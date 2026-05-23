@@ -158,7 +158,7 @@ export const weatherDaily = sqliteTable(
 export const alerts = sqliteTable('alerts', {
   id: text('id').primaryKey(),
   kind: text('kind', {
-    enum: ['conflict', 'rsvp_deadline', 'travel_time', 'gear_needed', 'soft'],
+    enum: ['conflict', 'rsvp_deadline', 'travel_time', 'gear_needed', 'soft', 'note_tag'],
   }).notNull(),
   severity: text('severity', { enum: ['info', 'warn', 'urgent'] }).notNull().default('info'),
   title: text('title').notNull(),
@@ -236,6 +236,16 @@ export const pendingConfirmations = sqliteTable('pending_confirmations', {
   createdAt: ts('created_at').notNull(),
 });
 
+export const notes = sqliteTable('notes', {
+  id: text('id').primaryKey(),
+  authorId: text('author_id').notNull().references(() => familyMembers.id, { onDelete: 'cascade' }),
+  title: text('title').notNull(),
+  content: text('content').notNull(),
+  taggedMemberIds: json('tagged_member_ids').$type<string[]>().notNull().default([]),
+  createdAt: ts('created_at').notNull(),
+  updatedAt: ts('updated_at').notNull(),
+});
+
 export type Schema = {
   familyMembers: typeof familyMembers;
   households: typeof households;
@@ -248,6 +258,7 @@ export type Schema = {
   invitations: typeof invitations;
   weatherDaily: typeof weatherDaily;
   alerts: typeof alerts;
+  notes: typeof notes;
   digests: typeof digests;
   memberChannels: typeof memberChannels;
   chatSessions: typeof chatSessions;

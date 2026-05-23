@@ -1,39 +1,207 @@
+@import "tailwindcss";
+
+/* ================= TAILWIND V4 THEME CONFIGURATION ================= */
+@theme {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  
+  --radius-lg: var(--radius);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: calc(var(--radius) - 4px);
+  
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-heading: 'Outfit', sans-serif;
+}
+
+/* ================= CSS VARIABLES & THEMES ================= */
 :root {
-  --bg: #f7f7fb;
-  --surface: #ffffff;
-  --text: #0b1020;
-  --muted: #5b6478;
-  --border: #e3e6ee;
-  --accent: #4f46e5;
-  --accent-fg: #ffffff;
-  --error: #b91c1c;
-  --radius: 12px;
+  /* Default Theme: Done (Tide-inspired) - Yellow background */
+  --background: hsl(47 100% 54%);                 /* Tide logo yellow */
+  --foreground: hsl(224 71.4% 4.1%);              /* deep navy */
+  --card: hsl(48 100% 98%);                       /* white/cream card */
+  --card-foreground: hsl(224 71.4% 4.1%);
+  --popover: hsl(48 100% 98%);
+  --popover-foreground: hsl(224 71.4% 4.1%);
+  --primary: hsl(22 100% 50%);                    /* Tide Orange */
+  --primary-foreground: hsl(224 71.4% 4.1%);      /* Navy text on orange button for high readability */
+  --secondary: hsl(210 100% 40%);                 /* Tide Blue */
+  --secondary-foreground: hsl(48 100% 98%);       /* Cream text on blue button */
+  --accent: hsl(48 100% 50%);                     /* Tide Yellow highlight */
+  --accent-foreground: hsl(224 71.4% 4.1%);
+  --muted: hsl(224 71.4% 4.1% / 8%);              /* Semi-transparent navy for muted card background */
+  --muted-foreground: hsl(224 71.4% 35%);         /* Readable slate-blue for text */
+  --destructive: hsl(0 84.2% 60.2%);
+  --destructive-foreground: hsl(210 40% 98%);
+  --border: hsl(22 100% 40% / 15%);               /* Semi-transparent orange border blending with yellow */
+  --input: hsl(22 100% 40% / 15%);
+  --ring: hsl(22 100% 50%);
+  --radius: 0.75rem;
+
+  /* Legacy variables mapped to active Tailwind/shadcn tokens */
+  --bg: var(--background);
+  --surface: var(--card);
+  --text: var(--foreground);
+  --muted: var(--muted-foreground);
+  --border: var(--border);
+  --accent: var(--primary);
+  --accent-fg: var(--primary-foreground);
+  --error: var(--destructive);
   --shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.04);
   --gap: 16px;
-  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
   color-scheme: light dark;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0b1020;
-    --surface: #131a2d;
-    --text: #f1f3f8;
-    --muted: #9aa3b8;
-    --border: #25304a;
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 16px rgba(0, 0, 0, 0.3);
-  }
+/* Theme overrides - Applied to document.body dynamically */
+.theme-done {
+  --background: hsl(47 100% 54%);
+  --foreground: hsl(224 71.4% 4.1%);
+  --card: hsl(48 100% 98%);
+  --card-foreground: hsl(224 71.4% 4.1%);
+  --popover: hsl(48 100% 98%);
+  --popover-foreground: hsl(224 71.4% 4.1%);
+  --primary: hsl(22 100% 50%);
+  --primary-foreground: hsl(224 71.4% 4.1%);
+  --secondary: hsl(210 100% 40%);
+  --secondary-foreground: hsl(48 100% 96%);
+  --accent: hsl(48 100% 50%);
+  --accent-foreground: hsl(224 71.4% 4.1%);
+  --muted: hsl(224 71.4% 4.1% / 8%);
+  --muted-foreground: hsl(224 71.4% 35%);
+  --destructive: hsl(0 84.2% 60.2%);
+  --destructive-foreground: hsl(210 40% 98%);
+  --border: hsl(22 100% 40% / 15%);
+  --input: hsl(22 100% 40% / 15%);
+  --ring: hsl(22 100% 50%);
 }
 
+.theme-slate {
+  --background: hsl(0 0% 100%);
+  --foreground: hsl(222.2 84% 4.9%);
+  --card: hsl(0 0% 100%);
+  --card-foreground: hsl(222.2 84% 4.9%);
+  --popover: hsl(0 0% 100%);
+  --popover-foreground: hsl(222.2 84% 4.9%);
+  --primary: hsl(222.2 47.4% 11.2%);
+  --primary-foreground: hsl(210 40% 98%);
+  --secondary: hsl(210 40% 96.1%);
+  --secondary-foreground: hsl(222.2 47.4% 11.2%);
+  --accent: hsl(210 40% 96.1%);
+  --accent-foreground: hsl(222.2 47.4% 11.2%);
+  --muted: hsl(210 40% 96.1%);
+  --muted-foreground: hsl(215.4 16.3% 46.9%);
+  --border: hsl(214.3 31.8% 91.4%);
+  --input: hsl(214.3 31.8% 91.4%);
+  --ring: hsl(222.2 47.4% 11.2%);
+}
+
+.theme-violet {
+  --background: hsl(250 20% 99%);
+  --foreground: hsl(250 50% 10%);
+  --card: hsl(0 0% 100%);
+  --card-foreground: hsl(250 50% 10%);
+  --popover: hsl(0 0% 100%);
+  --popover-foreground: hsl(250 50% 10%);
+  --primary: hsl(262.1 83.3% 57.8%);
+  --primary-foreground: hsl(210 40% 98%);
+  --secondary: hsl(250 20% 94%);
+  --secondary-foreground: hsl(262.1 83.3% 57.8%);
+  --accent: hsl(250 20% 94%);
+  --accent-foreground: hsl(262.1 83.3% 57.8%);
+  --muted: hsl(250 20% 94%);
+  --muted-foreground: hsl(250 15% 45%);
+  --border: hsl(250 20% 90%);
+  --input: hsl(250 20% 90%);
+  --ring: hsl(262.1 83.3% 57.8%);
+}
+
+.theme-rose {
+  --background: hsl(345 20% 99%);
+  --foreground: hsl(345 50% 10%);
+  --card: hsl(0 0% 100%);
+  --card-foreground: hsl(345 50% 10%);
+  --popover: hsl(0 0% 100%);
+  --popover-foreground: hsl(345 50% 10%);
+  --primary: hsl(346.8 77.2% 49.8%);
+  --primary-foreground: hsl(345 40% 98%);
+  --secondary: hsl(345 20% 94%);
+  --secondary-foreground: hsl(346.8 77.2% 49.8%);
+  --accent: hsl(345 20% 94%);
+  --accent-foreground: hsl(346.8 77.2% 49.8%);
+  --muted: hsl(345 20% 94%);
+  --muted-foreground: hsl(345 15% 45%);
+  --border: hsl(345 20% 90%);
+  --input: hsl(345 20% 90%);
+  --ring: hsl(346.8 77.2% 49.8%);
+}
+
+.theme-orange {
+  --background: hsl(24 20% 99%);
+  --foreground: hsl(24 50% 10%);
+  --card: hsl(0 0% 100%);
+  --card-foreground: hsl(24 50% 10%);
+  --popover: hsl(0 0% 100%);
+  --popover-foreground: hsl(24 50% 10%);
+  --primary: hsl(24.6 95% 53.1%);
+  --primary-foreground: hsl(24 40% 98%);
+  --secondary: hsl(24 20% 94%);
+  --secondary-foreground: hsl(24.6 95% 53.1%);
+  --accent: hsl(24 20% 94%);
+  --accent-foreground: hsl(24.6 95% 53.1%);
+  --muted: hsl(24 20% 94%);
+  --muted-foreground: hsl(24 15% 45%);
+  --border: hsl(24 20% 90%);
+  --input: hsl(24 20% 90%);
+  --ring: hsl(24.6 95% 53.1%);
+}
+
+.theme-dark {
+  --background: hsl(224 71.4% 4.1%);
+  --foreground: hsl(210 20% 98%);
+  --card: hsl(224 71.4% 8%);
+  --card-foreground: hsl(210 20% 98%);
+  --popover: hsl(224 71.4% 8%);
+  --popover-foreground: hsl(210 20% 98%);
+  --primary: hsl(22 100% 50%);
+  --primary-foreground: hsl(224 71.4% 96%);
+  --secondary: hsl(210 100% 40%);
+  --secondary-foreground: hsl(224 71.4% 96%);
+  --accent: hsl(224 71.4% 15%);
+  --accent-foreground: hsl(210 20% 98%);
+  --muted: hsl(224 71.4% 15%);
+  --muted-foreground: hsl(210 20% 70%);
+  --border: hsl(224 71.4% 20%);
+  --input: hsl(224 71.4% 20%);
+  --ring: hsl(22 100% 50%);
+}
+
+/* ================= LEGACY COMPATIBILITY STYLES ================= */
 * { box-sizing: border-box; }
 html, body, #root { margin: 0; padding: 0; min-height: 100%; }
 body { background: var(--bg); color: var(--text); }
-
 button { font: inherit; cursor: pointer; }
 
 .auth-shell { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
-.auth-card { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 32px; width: min(360px, 100%); display: flex; flex-direction: column; gap: 12px; }
-.auth-title { margin: 0; font-size: 1.5rem; font-weight: 700; }
+.auth-card { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 32px; width: min(360px, 100%); display: flex; flex-direction: column; gap: 12px; border: 1px solid var(--border); }
+.auth-title { margin: 0; font-size: 1.5rem; font-weight: 700; font-family: 'Outfit', sans-serif; }
 .auth-subtitle { margin: 0 0 8px; color: var(--muted); font-size: 0.95rem; }
 .auth-label { font-size: 0.85rem; color: var(--muted); }
 .auth-input { padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); color: var(--text); font-size: 1rem; }
@@ -44,7 +212,7 @@ button { font: inherit; cursor: pointer; }
 
 .app-shell { max-width: 1280px; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; gap: 24px; }
 .app-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-.app-title { margin: 0; font-size: 1.75rem; font-weight: 700; }
+.app-title { margin: 0; font-size: 1.75rem; font-weight: 700; font-family: 'Outfit', sans-serif; }
 .app-subtitle { margin: 4px 0 0; color: var(--muted); }
 .app-signout { padding: 8px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: transparent; color: var(--text); }
 .app-status-shell { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
@@ -52,7 +220,7 @@ button { font: inherit; cursor: pointer; }
 .app-status-error { color: var(--error); }
 
 .member-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--gap); }
-.member-column { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.member-column { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; display: flex; flex-direction: column; gap: 12px; border: 1px solid var(--border); }
 .member-column-header { display: flex; align-items: center; justify-content: space-between; }
 
 .member-pill { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 4px 10px; font-size: 0.8rem; font-weight: 600; line-height: 1; }
@@ -67,3 +235,17 @@ button { font: inherit; cursor: pointer; }
 .event-location { font-size: 0.85rem; color: var(--muted); }
 .event-kind { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
 .event-empty { margin: 0; color: var(--muted); font-size: 0.9rem; font-style: italic; }
+
+/* Custom outline/glow effect for "Done" retro title styling */
+.text-glow {
+  text-shadow: 
+    -2px -2px 0 #fff,  
+     2px -2px 0 #fff,
+    -2px  2px 0 #fff,
+     2px  2px 0 #fff,
+    -2px  0px 0 #fff,
+     2px  0px 0 #fff,
+     0px -2px 0 #fff,
+     0px  2px 0 #fff,
+     3px  3px 8px rgba(0,0,0,0.15);
+}

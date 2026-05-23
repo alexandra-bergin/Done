@@ -2,19 +2,20 @@ import { randomUUID } from 'node:crypto';
 import { getDb } from '../db/client.js';
 import { familyMembers, memberChannels, households } from '../db/schema.js';
 import { twilioSmsChannel } from '../integrations/channels/twilio/TwilioSmsChannel.js';
+import { logger } from '../lib/logger.js';
 
 async function main() {
   const db = getDb();
   const now = new Date();
 
-  console.log('Starting database seeding for Michael...');
+  logger.info('Starting database seeding for Michael...');
 
   // 1. Ensure Household exists
   let householdId: string = randomUUID();
   const existingHouseholds = await db.select().from(households).limit(1);
   if (existingHouseholds.length > 0) {
     householdId = existingHouseholds[0]!.id;
-    console.log(`Found existing household: ${householdId}`);
+    logger.info({ householdId }, 'Found existing household');
   } else {
     await db.insert(households).values({
       id: householdId,
@@ -22,7 +23,7 @@ async function main() {
       timezone: 'America/New_York',
       createdAt: now,
     });
-    console.log(`Created new household: ${householdId}`);
+    logger.info({ householdId }, 'Created new household');
   }
 
   // 2. Ensure Michael exists in family_members
@@ -32,7 +33,7 @@ async function main() {
 
   if (michaelMember) {
     memberId = michaelMember.id;
-    console.log(`Michael already exists in family_members with ID: ${memberId}`);
+    logger.info({ memberId }, 'Michael already exists in family_members');
   } else {
     await db.insert(familyMembers).values({
       id: memberId,
@@ -41,7 +42,7 @@ async function main() {
       color: '#4f46e5',
       createdAt: now,
     });
-    console.log(`Inserted Michael into family_members with ID: ${memberId}`);
+    logger.info({ memberId }, 'Inserted Michael into family_members');
   }
 
   // 3. Ensure Michael's phone number +14159611212 is in member_channels
@@ -50,7 +51,7 @@ async function main() {
   const smsChannel = existingChannels.find((c) => c.externalId === phone && c.channel === 'sms');
 
   if (smsChannel) {
-    console.log(`Phone number ${phone} is already registered in member_channels.`);
+    logger.info({ phone }, 'Phone number already registered in member_channels.');
   } else {
     await db.insert(memberChannels).values({
       id: randomUUID(),
@@ -60,7 +61,7 @@ async function main() {
       displayName: 'Michael Mobile',
       allowlistedAt: now,
     });
-    console.log(`Registered phone number ${phone} in member_channels.`);
+    logger.info({ phone }, 'Registered phone number in member_channels.');
   }
 
   // 4. Send or log the setup SMS
@@ -68,7 +69,7 @@ async function main() {
   const passphrase = process.env.HOUSEHOLD_PASSPHRASE ?? 'family-secret';
   const smsBody = `Welcome to done! Log in to your family space at ${publicBaseUrl} using household passphrase "${passphrase}" to approve access for your Google account and invite others.`;
 
-  console.log('\n--- Sending Setup SMS ---');
+  logger.info('--- Sending Setup SMS ---');
   try {
     // Authenticate and send
     await twilioSmsChannel.authenticate({
@@ -78,24 +79,22 @@ async function main() {
       getCredentials: async () => ({}),
       setCredentials: async () => {},
     });
-    
+
     await twilioSmsChannel.send(phone, smsBody);
-    console.log(`SMS successfully sent via Twilio to ${phone}.`);
-  } catch (err: any) {
-    console.warn(`[Twilio Warning] Could not send SMS via Twilio: ${err.message}`);
-    console.log(`[SMS MOCK OUTPUT]`);
-    console.log(`To: ${phone}`);
-    console.log(`Message: "${smsBody}"`);
+    logger.info({ phone }, 'SMS successfully sent via Twilio');
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    logger.warn({ err: message }, '[Twilio Warning] Could not send SMS via Twilio');
+    logger.info({ to: phone, message: smsBody }, '[SMS MOCK OUTPUT]');
   }
-  console.log('-------------------------\n');
 }
 
 main()
   .then(() => {
-    console.log('Seeding completed successfully.');
+    logger.info('Seeding completed successfully.');
     process.exit(0);
   })
   .catch((err) => {
-    console.error('Seeding failed:', err);
+    logger.error({ err: err instanceof Error ? err.message : String(err) }, 'Seeding failed');
     process.exit(1);
   });

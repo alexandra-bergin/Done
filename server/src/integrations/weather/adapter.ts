@@ -7,6 +7,7 @@ import type {
   AdapterContext,
   IntegrationAdapter,
 } from '../../core/IntegrationAdapter.js';
+import { logger } from '../../lib/logger.js';
 
 /** Coordinates resolved from a US zip code via Open-Meteo's geocoding API. */
 interface ZipCoords {
@@ -156,13 +157,13 @@ export class WeatherAdapter implements IntegrationAdapter {
       const url = `${GEOCODE_URL}?name=${encodeURIComponent(zip)}&country=US&count=1&format=json`;
       const res = await fetch(url);
       if (!res.ok) {
-        console.warn(`[weather] geocode HTTP ${res.status} for zip ${zip}`);
+        logger.warn({ status: res.status, zip }, 'weather: geocode HTTP error');
         return null;
       }
       const json = (await res.json()) as GeocodeResponse;
       const first = json.results?.[0];
       if (!first) {
-        console.warn(`[weather] no geocode result for zip ${zip}`);
+        logger.warn({ zip }, 'weather: no geocode result');
         return null;
       }
       const coords: ZipCoords = {
@@ -174,7 +175,7 @@ export class WeatherAdapter implements IntegrationAdapter {
       this.geoCache.set(zip, coords);
       return coords;
     } catch (err) {
-      console.warn(`[weather] geocode failed for zip ${zip}`, err);
+      logger.warn({ zip, err: err instanceof Error ? err.message : String(err) }, 'weather: geocode failed');
       return null;
     }
   }
@@ -193,7 +194,7 @@ export class WeatherAdapter implements IntegrationAdapter {
     try {
       const res = await fetch(`${FORECAST_URL}?${params.toString()}`);
       if (!res.ok) {
-        console.warn(`[weather] forecast HTTP ${res.status} for zip ${zip}`);
+        logger.warn({ status: res.status, zip }, 'weather: forecast HTTP error');
         return [];
       }
       const json = (await res.json()) as ForecastResponse;
@@ -224,7 +225,7 @@ export class WeatherAdapter implements IntegrationAdapter {
       }
       return out;
     } catch (err) {
-      console.warn(`[weather] forecast fetch failed for zip ${zip}`, err);
+      logger.warn({ zip, err: err instanceof Error ? err.message : String(err) }, 'weather: forecast fetch failed');
       return [];
     }
   }

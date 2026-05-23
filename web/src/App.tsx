@@ -3,39 +3,57 @@ import type { ReactNode } from 'react';
 import { Login } from './pages/Login';
 import { Today } from './pages/Today';
 import { Visualizer } from './pages/Visualizer';
+import { Slideshow } from './pages/Slideshow';
+import { BrandStandards } from './pages/BrandStandards';
+import { Notes } from './pages/Notes';
 import { useAuthGate } from './lib/auth';
+import { ThemeProvider } from './components/ThemeProvider';
 
 /**
  * Top-level route table.
  *
- *   /login   public passphrase form.
- *   /        Today view, gated behind the household passphrase. The
- *            gate is a wrapper component that calls `useAuthGate` and
- *            redirects to `/login` on 401.
- *   *        falls back to /.
+ *   /login       public passphrase form.
+ *   /slideshow   public hackathon presentation slideshow.
+ *   /brand       public brand standards visualizer.
+ *   /            Today view, gated behind the household passphrase.
+ *   /notes       Notes page, gated.
+ *   /visualizer  integration dashboard / simulator, gated.
+ *   *            falls back to /.
  */
 export function App() {
   return (
-    <Routes>
-      <Route path="/login" element={<Login />} />
-      <Route
-        path="/"
-        element={
-          <RequireAuth>
-            <Today />
-          </RequireAuth>
-        }
-      />
-      <Route
-        path="/visualizer"
-        element={
-          <RequireAuth>
-            <Visualizer />
-          </RequireAuth>
-        }
-      />
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    <ThemeProvider>
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/slideshow" element={<Slideshow />} />
+        <Route path="/brand" element={<BrandStandards />} />
+        <Route
+          path="/"
+          element={
+            <RequireAuth>
+              <Today />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/notes"
+          element={
+            <RequireAuth>
+              <Notes />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/visualizer"
+          element={
+            <RequireAuth>
+              <Visualizer />
+            </RequireAuth>
+          }
+        />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </ThemeProvider>
   );
 }
 

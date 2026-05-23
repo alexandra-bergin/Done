@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>family-center — system architecture</title>
+<style>
+  :root {
+    --bg: #0e1116;
+    --panel: #161b22;
+    --panel-2: #1c232c;
+    --border: #2a313c;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #7aa2f7;
+    --channel: #58a6ff;
+    --edge: #3fb950;
+    --app: #d29922;
+    --adapter: #bc8cff;
+    --data: #f0883e;
+    --mcp: #79c0ff;
+    --jobs: #ff7b72;
+    --tag-bg: #21262d;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--text);
+    font: 14px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  }
+  header.top {
+    padding: 20px 24px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap;
+  }
+  header.top h1 { font-size: 18px; margin: 0; font-weight: 600; letter-spacing: -0.01em; }
+  header.top .sub { color: var(--muted); font-size: 13px; }
+  header.top .meta { margin-left: auto; color: var(--muted); font-size: 12px; }
+
+  main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 24px 24px 48px;
+  }
+
+  .legend {
+    display: flex; gap: 14px; padding: 10px 0 18px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 18px;
+    font-size: 12px; color: var(--muted); flex-wrap: wrap;
+  }
+  .legend .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+
+  .tier {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 0;
+  }
+  .tier-channel { border-left-color: var(--channel); }
+  .tier-edge    { border-left-color: var(--edge); }
+  .tier-app     { border-left-color: var(--app); }
+  .tier-adapter { border-left-color: var(--adapter); }
+  .tier-data    { border-left-color: var(--data); }
+  .tier-mcp     { border-left-color: var(--mcp); }
+  .tier-jobs    { border-left-color: var(--jobs); }
+
+  .tier h2 {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: 0 0 10px;
+    color: var(--muted);
+  }
+  .tier-channel h2 { color: var(--channel); }
+  .tier-edge h2    { color: var(--edge); }
+  .tier-app h2     { color: var(--app); }
+  .tier-adapter h2 { color: var(--adapter); }
+  .tier-data h2    { color: var(--data); }
+  .tier-mcp h2     { color: var(--mcp); }
+  .tier-jobs h2    { color: var(--jobs); }
+
+  .row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+  }
+  .row.cols-2 { grid-template-columns: repeat(2, minmax(220px, 1fr)); }
+  .row.cols-3 { grid-template-columns: repeat(3, minmax(220px, 1fr)); }
+  .row.cols-5 { grid-template-columns: repeat(5, minmax(180px, 1fr)); }
+
+  .node {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .node .name {
+    font-weight: 600; font-size: 13px;
+    margin-bottom: 4px;
+  }
+  .node .desc {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  .node .path {
+    font: 11px/1.35 ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: #a5b5c8;
+    background: #11161d;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 4px 6px;
+    margin-top: 6px;
+    word-break: break-all;
+  }
+  .node .tag {
+    display: inline-block;
+    font-size: 10.5px;
+    color: var(--muted);
+    background: var(--tag-bg);
+    border-radius: 4px;
+    padding: 2px 6px;
+    margin-right: 4px; margin-top: 6px;
+  }
+
+  .arrow {
+    text-align: center;
+    color: var(--muted);
+    font-size: 18px;
+    line-height: 1;
+    padding: 6px 0;
+    user-select: none;
+  }
+  .arrow .label {
+    display: inline-block;
+    font-size: 11px;
+    color: var(--muted);
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+
+  .split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-top: 16px;
+  }
+  @media (max-width: 900px) {
+    .split { grid-template-columns: 1fr; }
+  }
+
+  .flows {
+    margin-top: 28px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+  }
+  .flows h2 {
+    margin: 0 0 12px;
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--accent);
+  }
+  .flow {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+  }
+  .flow:last-child { margin-bottom: 0; }
+  .flow .ftitle {
+    font-weight: 600; font-size: 13px; margin-bottom: 4px;
+  }
+  .flow .fbody {
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+  .flow code {
+    font: 11.5px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: #c9d1d9;
+    background: #11161d;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 1px 4px;
+  }
+
+  .stack {
+    margin-top: 28px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+  }
+  .stack h2 {
+    margin: 0 0 12px;
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--accent);
+  }
+  .stack-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+  }
+  .stack-cell {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .stack-cell .layer {
+    font-size: 11px; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.05em;
+    margin-bottom: 4px;
+  }
+  .stack-cell .tech {
+    font-size: 13px; font-weight: 600;
+  }
+
+  footer {
+    color: var(--muted);
+    font-size: 12px;
+    padding: 16px 24px 24px;
+    border-top: 1px solid var(--border);
+    margin-top: 24px;
+  }
+  footer code { color: #c9d1d9; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <h1>family-center</h1>
+  <span class="sub">system architecture — Wave 1 snapshot</span>
+  <span class="meta">snapshot: 2026-05-23</span>
+</header>
+
+<main>
+
+<div class="legend">
+  <span><span class="swatch" style="background: var(--channel)"></span>External channels</span>
+  <span><span class="swatch" style="background: var(--edge)"></span>Edge</span>
+  <span><span class="swatch" style="background: var(--app)"></span>Application</span>
+  <span><span class="swatch" style="background: var(--adapter)"></span>Adapters</span>
+  <span><span class="swatch" style="background: var(--data)"></span>Persistence</span>
+  <span><span class="swatch" style="background: var(--mcp)"></span>MCP surface</span>
+  <span><span class="swatch" style="background: var(--jobs)"></span>Background jobs</span>
+</div>
+
+<!-- ============ EXTERNAL CHANNELS ============ -->
+<section class="tier tier-channel">
+  <h2>External channels — inbound messages</h2>
+  <div class="row cols-2">
+    <div class="node">
+      <div class="name">Twilio SMS</div>
+      <div class="desc">Family member SMS in/out. Webhook signature verified at the route boundary.</div>
+      <span class="tag">X-Twilio-Signature</span>
+      <span class="tag">1500-char chunked outbound</span>
+    </div>
+    <div class="node">
+      <div class="name">Telegram</div>
+      <div class="desc">Bot inbound + outbound via <code>telegraf</code>. Path-secret validated at startup, not per-request.</div>
+      <span class="tag">webhook path-secret</span>
+      <span class="tag">telegraf</span>
+    </div>
+  </div>
+</section>
+
+<div class="arrow">↓ <span class="label">HTTPS webhooks · TLS terminated at edge</span></div>
+
+<!-- ============ EDGE ============ -->
+<section class="tier tier-edge">
+  <h2>Edge — Caddy reverse proxy</h2>
+  <div class="row cols-3">
+    <div class="node">
+      <div class="name">Caddy</div>
+      <div class="desc">Single TLS terminator. Routes <code>/webhooks/*</code>, <code>/api/*</code>, <code>/auth/*</code>, and static SPA.</div>
+      <div class="path">docker/Caddyfile</div>
+    </div>
+    <div class="node">
+      <div class="name">CORS allowlist</div>
+      <div class="desc">Env-driven (<code>ALLOWED_ORIGINS</code>) — dev fallback only when <code>NODE_ENV !== production</code>.</div>
+      <div class="path">server/src/app.ts</div>
+    </div>
+    <div class="node">
+      <div class="name">Session cookies</div>
+      <div class="desc">HMAC-signed, timing-safe verify. AES-256-GCM token store for OAuth refresh tokens.</div>
+      <div class="path">server/src/auth/{passphrase,tokenStore}.ts</div>
+    </div>
+  </div>
+</section>
+
+<div class="arrow">↓</div>
+
+<!-- ============ APPLICATION ============ -->
+<section class="tier tier-app">
+  <h2>Application — Node + Express + TypeScript</h2>
+  <div class="row cols-2">
+    <div class="node">
+      <div class="name">API server</div>
+      <div class="desc">Express routes for auth, settings, events, visualizer, and webhook handlers. pino structured logging across all 17 server modules.</div>
+      <div class="path">server/src/{app,bootstrap,index}.ts · server/src/routes/**</div>
+      <span class="tag">pino</span>
+      <span class="tag">login rate-limit 5/IP/10min</span>
+    </div>
+    <div class="node">
+      <div class="name">Web SPA</div>
+      <div class="desc">Vite + React + TypeScript. Today view + Visualizer dashboard. Consumes shared types directly.</div>
+      <div class="path">web/src/pages/{Today,Login,Visualizer}.tsx</div>
+      <span class="tag">Tanstack Query</span>
+      <span class="tag">strict TS</span>
+    </div>
+  </div>
+
+  <div class="arrow">↓ <span class="label">domain layer</span></div>
+
+  <div class="row cols-3">
+    <div class="node">
+      <div class="name">Chat dispatcher</div>
+      <div class="desc">Routes inbound channel turns → allowlist check → agent loop. Errors scrubbed to <code>message + requestId</code> (stack behind <code>LOG_FULL_STACK</code>).</div>
+      <div class="path">server/src/chat/dispatcher.ts</div>
+    </div>
+    <div class="node">
+      <div class="name">Agent loop</div>
+      <div class="desc">Streaming Gemini/Anthropic chat agent. Calls tools from the shared registry. YES-confirmation for mutations.</div>
+      <div class="path">server/src/ai/chatAgent.ts · chat/confirmations.ts</div>
+    </div>
+    <div class="node">
+      <div class="name">Tool registry</div>
+      <div class="desc">Single in-process Map. Each tool has Zod input schema + handler + <code>kind: read | write</code>. Re-used by MCP binary.</div>
+      <div class="path">server/src/mcp/tools/registry.ts · shared/src/types/tools.ts</div>
+    </div>
+  </div>
+</section>
+
+<div class="arrow">↓</div>
+
+<!-- ============ ADAPTERS ============ -->
+<section class="tier tier-adapter">
+  <h2>Adapters — integration + channel surfaces</h2>
+  <div class="row cols-5">
+    <div class="node">
+      <div class="name">Google Calendar</div>
+      <div class="desc">OAuth, incremental <code>syncToken</code> pull, create/update/delete write tools, push-watch webhook.</div>
+      <div class="path">integrations/google/calendar/**</div>
+    </div>
+    <div class="node">
+      <div class="name">Gmail</div>
+      <div class="desc">Last 30d metadata + body → <code>email_messages</code>. Snippet sanitized before LLM consumption.</div>
+      <div class="path">integrations/google/gmail/**</div>
+    </div>
+    <div class="node">
+      <div class="name">Weather</div>
+      <div class="desc">Open-Meteo, daily 5am cron, 7-day forecast for configured zip. <code>get_weather</code> tool.</div>
+      <div class="path">integrations/weather/**</div>
+    </div>
+    <div class="node">
+      <div class="name">Twilio channel</div>
+      <div class="desc">Inbound signature verified at route. Outbound chunked at 1500 chars. <code>PUBLIC_BASE_URL</code> validated at boot.</div>
+      <div class="path">integrations/channels/twilio/**</div>
+    </div>
+    <div class="node">
+      <div class="name">Telegram channel</div>
+      <div class="desc">telegraf-driven send/receive. Maps Telegram user → <code>family_member</code> via channel allowlist.</div>
+      <div class="path">integrations/channels/telegram/**</div>
+    </div>
+  </div>
+</section>
+
+<div class="arrow">↓</div>
+
+<!-- ============ PERSISTENCE ============ -->
+<section class="tier tier-data">
+  <h2>Persistence</h2>
+  <div class="row cols-2">
+    <div class="node">
+      <div class="name">SQLite (via Drizzle)</div>
+      <div class="desc">17-table schema. FKs + unique indexes. WAL mode with autocheckpoint=1000. Single file under <code>server/data/family.db</code>.</div>
+      <div class="path">server/src/db/{schema,client,migrate}.ts · server/drizzle/*</div>
+      <span class="tag">17 tables</span>
+      <span class="tag">WAL+checkpoint</span>
+    </div>
+    <div class="node">
+      <div class="name">Redis</div>
+      <div class="desc">BullMQ job queue, chat rate limit (token bucket), login rate limit (fixed-window). Bound to internal docker network only.</div>
+      <div class="path">docker-compose.yml :: redis</div>
+      <span class="tag">BullMQ</span>
+      <span class="tag">no host exposure</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SPLIT: MCP + JOBS ============ -->
+<div class="split">
+
+  <section class="tier tier-mcp">
+    <h2>MCP surface — Claude Desktop integration</h2>
+    <div class="node" style="margin-top: 4px;">
+      <div class="name">MCP stdio server</div>
+      <div class="desc">Separate Node process; reuses the server's tool registry. As of H4, exposes <strong>read + write + calendar + weather</strong> tools — not just read.</div>
+      <div class="path">mcp/src/server.ts</div>
+      <span class="tag">get_today</span>
+      <span class="tag">list_events</span>
+      <span class="tag">find_conflicts</span>
+      <span class="tag">search_inbox</span>
+      <span class="tag">add_task</span>
+      <span class="tag">rsvp_event</span>
+      <span class="tag">snooze_alert</span>
+      <span class="tag">create_event</span>
+      <span class="tag">update_event</span>
+      <span class="tag">delete_event</span>
+      <span class="tag">get_weather</span>
+    </div>
+    <div class="node" style="margin-top: 8px;">
+      <div class="name">Member context guard</div>
+      <div class="desc">Identity from <code>MCP_FAMILY_MEMBER_ID</code> env at startup. Mutating tools refuse to run when the context is null — no anonymous writes.</div>
+    </div>
+  </section>
+
+  <section class="tier tier-jobs">
+    <h2>Background jobs</h2>
+    <div class="node" style="margin-top: 4px;">
+      <div class="name">node-cron scheduler</div>
+      <div class="desc">In-process cron, started at boot.</div>
+      <div class="path">server/src/jobs/scheduler.ts</div>
+      <span class="tag">Calendar 15m</span>
+      <span class="tag">Gmail 10m</span>
+      <span class="tag">Weather daily 5am</span>
+    </div>
+    <div class="node" style="margin-top: 8px;">
+      <div class="name">BullMQ worker</div>
+      <div class="desc">Separate worker container; Redis-backed. For long-running or retryable work.</div>
+      <div class="path">server/src/jobs/worker.ts · docker-compose.yml :: worker</div>
+    </div>
+  </section>
+
+</div>
+
+<!-- ============ FLOWS ============ -->
+<section class="flows">
+  <h2>End-to-end flows</h2>
+
+  <div class="flow">
+    <div class="ftitle">Inbound family-member message → reply</div>
+    <div class="fbody">
+      <code>Twilio/Telegram</code> → Caddy <code>/webhooks/*</code> → signature verify →
+      <code>dispatcher</code> (allowlist) → <code>chatAgent</code> (streaming) →
+      tool registry calls → SQLite reads/writes →
+      outbound via channel adapter (Twilio chunked / Telegram telegraf) →
+      turn persisted to <code>chat_turns</code>.
+    </div>
+  </div>
+
+  <div class="flow">
+    <div class="ftitle">Google Calendar sync</div>
+    <div class="fbody">
+      <code>node-cron</code> 15m → <code>calendar/syncJob</code> →
+      OAuth refresh (token store, AES-GCM) → incremental pull with <code>syncToken</code> →
+      upserts to <code>events</code>; on push notification (webhook) →
+      delta pull + member-channel notify.
+    </div>
+  </div>
+
+  <div class="flow">
+    <div class="ftitle">Claude Desktop calls an MCP tool</div>
+    <div class="fbody">
+      Claude Desktop spawns <code>mcp/src/server.ts</code> over stdio →
+      <code>registerAllTools()</code> wires read/write/calendar/weather →
+      tool call → context built with <code>MCP_FAMILY_MEMBER_ID</code> →
+      mutating tools rejected if context null → Zod parse →
+      handler runs against the same DB/registry as the API server.
+    </div>
+  </div>
+
+  <div class="flow">
+    <div class="ftitle">Today view render</div>
+    <div class="fbody">
+      Web SPA → Vite dev proxy / Caddy → <code>GET /api/events/today</code> →
+      auth gate (HMAC session cookie) → Drizzle query →
+      response typed by <code>shared/src/types/events.ts</code> →
+      Tanstack Query (30s stale) → EventList component.
+    </div>
+  </div>
+</section>
+
+<!-- ============ STACK ============ -->
+<section class="stack">
+  <h2>Tech stack reference</h2>
+  <div class="stack-grid">
+    <div class="stack-cell"><div class="layer">Frontend</div><div class="tech">Vite + React + TypeScript</div></div>
+    <div class="stack-cell"><div class="layer">Backend</div><div class="tech">Node + Express + TypeScript</div></div>
+    <div class="stack-cell"><div class="layer">ORM</div><div class="tech">Drizzle (SQLite)</div></div>
+    <div class="stack-cell"><div class="layer">Queue</div><div class="tech">BullMQ + Redis</div></div>
+    <div class="stack-cell"><div class="layer">Scheduler</div><div class="tech">node-cron (in-process)</div></div>
+    <div class="stack-cell"><div class="layer">LLM</div><div class="tech">Anthropic SDK · Gemini</div></div>
+    <div class="stack-cell"><div class="layer">MCP</div><div class="tech">@modelcontextprotocol/sdk (stdio)</div></div>
+    <div class="stack-cell"><div class="layer">Channels</div><div class="tech">telegraf · twilio</div></div>
+    <div class="stack-cell"><div class="layer">Logging</div><div class="tech">pino (+ pino-pretty in dev)</div></div>
+    <div class="stack-cell"><div class="layer">Edge</div><div class="tech">Caddy reverse proxy</div></div>
+    <div class="stack-cell"><div class="layer">Packaging</div><div class="tech">pnpm workspaces · Docker Compose</div></div>
+    <div class="stack-cell"><div class="layer">CI</div><div class="tech">GitHub Actions (typecheck + build)</div></div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  Companion docs: <code>kanban.html</code> (execution board) · <code>vision.html</code> (product vision) ·
+  <code>ROADMAP.md</code> · <code>AGENTS.md</code> · <code>README.md</code>.
+  Open this file directly in a browser (<code>open system-architecture.html</code>).
+</footer>
+
+</body>
+</html>

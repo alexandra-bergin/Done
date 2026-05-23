@@ -107,3 +107,50 @@ export async function check(identity: string, cfg: RateLimitConfig = readRateLim
 export function identityFor(channel: string, externalId: string): string {
   return `${channel}:${externalId}`;
 }
+
+const LOGIN_WINDOW_SEC = 10 * 60;
+const LOGIN_MAX_ATTEMPTS = 5;
+
+export interface LoginRateLimitResult {
+  allowed: boolean;
+  retryAfterSec: number;
+}
+
+/**
+ * Generic INCR+EXPIRE rate-limit check against a Redis key. Fails open if
+ * Redis is unreachable (logged to stderr). Used by `/auth/login` to throttle
+ * brute-force attempts at 5/10min per IP.
+ */
+export async function checkFixedWindow(
+  key: string,
+  limit: number,
+  windowSec: number,
+): Promise<LoginRateLimitResult> {
+  const redis = getRedis();
+  try {
+    const pipeline = redis.multi();
+    pipeline.incr(key);
+    pipeline.ttl(key);
+    const results = (await pipeline.exec()) ?? [];
+    const count = Number((results[0]?.[1] as number | string | undefined) ?? 0);
+    const ttl = Number((results[1]?.[1] as number | string | undefined) ?? -2);
+    if (count === 1 || ttl < 0) {
+      await redis.expire(key, windowSec);
+    }
+    if (count > limit) {
+      const retry = ttl > 0 ? ttl : windowSec;
+      return { allowed: false, retryAfterSec: retry };
+    }
+    return { allowed: true, retryAfterSec: 0 };
+  } catch (err) {
+    process.stderr.write(
+      `[rateLimit:fixedWindow] redis error, failing open: ${err instanceof Error ? err.message : String(err)}\n`,
+    );
+    return { allowed: true, retryAfterSec: 0 };
+  }
+}
+
+/** Throttle `/auth/login` to 5 attempts per IP per 10 minutes. */
+export async function checkLoginAttempt(ip: string): Promise<LoginRateLimitResult> {
+  return checkFixedWindow(`auth:login:${ip}`, LOGIN_MAX_ATTEMPTS, LOGIN_WINDOW_SEC);
+}

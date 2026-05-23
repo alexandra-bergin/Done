@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
+import type { ToolCall, ToolResult } from '@family-center/shared';
 import { api } from '../lib/api';
+import { Terminal, Activity, Layers, Mail, Users, ArrowLeft } from 'lucide-react';
 
 interface Integration {
   id: string;
@@ -27,8 +29,8 @@ interface ChatTurnRecord {
   sessionId: string;
   role: 'user' | 'assistant' | 'tool';
   text: string | null;
-  toolCalls: any[] | null;
-  toolResults: any[] | null;
+  toolCalls: ToolCall[] | null;
+  toolResults: ToolResult[] | null;
   createdAt: string;
   latencyMs: number | null;
   inputTokens: number | null;
@@ -47,6 +49,7 @@ interface FamilyMember {
   id: string;
   name: string;
   role: 'parent' | 'kid';
+  color: string;
 }
 
 interface MemberChannel {
@@ -115,6 +118,10 @@ export function Visualizer() {
       queryClient.invalidateQueries({ queryKey: ['visualizer', 'chat-logs'] });
       queryClient.invalidateQueries({ queryKey: ['events'] });
     },
+    onError: (err) => {
+      console.error('simulate-sms failed', err);
+      alert(`Failed to send SMS: ${err instanceof Error ? err.message : 'unknown error'}`);
+    },
   });
 
   const createMemberMutation = useMutation({
@@ -124,6 +131,10 @@ export function Visualizer() {
       setNewMemberName('');
       setNewMemberPhone('');
       queryClient.invalidateQueries({ queryKey: ['visualizer', 'chat-logs'] });
+    },
+    onError: (err) => {
+      console.error('create-member failed', err);
+      alert(`Failed to add member: ${err instanceof Error ? err.message : 'unknown error'}`);
     },
   });
 
@@ -148,36 +159,38 @@ export function Visualizer() {
   }
 
   return (
-    <div className="app-shell" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-      <header className="app-header" style={{ borderBottom: '1px solid var(--border)', paddingBottom: '16px' }}>
-        <div>
-          <h1 className="app-title">Integration Visualizer</h1>
-          <p className="app-subtitle">Developer Dashboard &amp; Channel Simulator</p>
+    <div className="app-shell flex flex-col gap-5">
+      <header className="app-header border-b border-border pb-4 transition-colors flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <img src="/logo.png" alt="done logo" className="h-11 object-contain" />
+          <div className="h-8 w-px bg-border flex-shrink-0"></div>
+          <div>
+            <h1 className="text-lg font-heading font-extrabold tracking-tight text-foreground leading-none">
+              Integration Visualizer
+            </h1>
+            <p className="text-muted-foreground text-xs mt-1">Developer Dashboard &amp; Channel Simulator</p>
+          </div>
         </div>
-        <div style={{ display: 'flex', gap: '8px' }}>
-          <Link to="/" style={{ textDecoration: 'none' }}>
-            <button type="button" className="app-signout" style={{ background: 'var(--surface)' }}>
-              Back to Calendar
+        <div className="flex gap-2">
+          <Link to="/" className="no-underline">
+            <button type="button" className="app-signout bg-card border border-border rounded-lg px-4 py-2 hover:bg-muted font-semibold text-foreground text-sm transition-colors shadow-sm">
+              <span className="flex items-center gap-1.5"><ArrowLeft className="w-4 h-4" /> Back to Calendar</span>
             </button>
           </Link>
         </div>
       </header>
 
-      {/* Tabs */}
-      <nav style={{ display: 'flex', gap: '8px', borderBottom: '1px solid var(--border)', paddingBottom: '8px' }}>
+      {/* Tabs Menu */}
+      <nav className="flex gap-2 border-b border-border pb-2 transition-colors">
         {(['chat', 'integrations', 'emails', 'members'] as const).map((tab) => (
           <button
             key={tab}
             type="button"
-            style={{
-              padding: '8px 16px',
-              borderRadius: 'var(--radius)',
-              border: activeTab === tab ? 'none' : '1px solid var(--border)',
-              background: activeTab === tab ? 'var(--accent)' : 'transparent',
-              color: activeTab === tab ? 'var(--accent-fg)' : 'var(--text)',
-              fontWeight: 600,
-              textTransform: 'capitalize',
-            }}
+            className={`px-4 py-2 rounded-lg font-semibold capitalize border transition-all text-sm ${
+              activeTab === tab 
+                ? 'border-transparent bg-primary text-primary-foreground shadow-sm' 
+                : 'border-border bg-transparent text-foreground hover:bg-muted'
+            }`}
             onClick={() => setActiveTab(tab)}
           >
             {tab === 'chat' ? 'SMS Simulator' : tab}
@@ -186,26 +199,21 @@ export function Visualizer() {
       </nav>
 
       {/* Tab Contents */}
-      <main style={{ minHeight: '400px' }}>
+      <main className="min-h-[400px]">
         {activeTab === 'chat' && (
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 340px', gap: '20px' }}>
+          <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-5 items-start">
             {/* Simulation Interface */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', background: 'var(--surface)', padding: '20px', borderRadius: 'var(--radius)', boxShadow: 'var(--shadow)' }}>
-              <h2 style={{ margin: 0, fontSize: '1.25rem' }}>Simulated SMS Conversation</h2>
+            <div className="flex flex-col gap-4 bg-card p-5 rounded-xl border border-border shadow-sm transition-colors">
+              <h2 className="m-0 text-lg font-heading font-bold text-foreground flex items-center gap-2">
+                <Terminal className="w-4 h-4 text-primary" /> Simulated SMS Conversation
+              </h2>
               
-              <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-                <label style={{ fontSize: '0.9rem', color: 'var(--muted)', fontWeight: 600 }}>Sender Identity:</label>
+              <div className="flex gap-3 items-center">
+                <label className="text-sm text-muted-foreground font-semibold">Sender Identity:</label>
                 <select
                   value={fromPhone}
                   onChange={(e) => setFromPhone(e.target.value)}
-                  style={{
-                    padding: '8px 12px',
-                    borderRadius: 'var(--radius)',
-                    border: '1px solid var(--border)',
-                    background: 'var(--bg)',
-                    color: 'var(--text)',
-                    flex: 1
-                  }}
+                  className="px-3 py-2 rounded-lg border border-border bg-background text-foreground flex-1 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all text-sm"
                 >
                   <option value="">-- Choose allowlisted member --</option>
                   {channelsList
@@ -223,80 +231,48 @@ export function Visualizer() {
               </div>
 
               {/* Chat Window */}
-              <div
-                style={{
-                  height: '350px',
-                  border: '1px solid var(--border)',
-                  borderRadius: 'var(--radius)',
-                  background: 'var(--bg)',
-                  padding: '16px',
-                  overflowY: 'auto',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '12px',
-                }}
-              >
+              <div className="h-[350px] border border-border rounded-lg bg-background p-4 overflow-y-auto flex flex-col gap-3 transition-colors">
                 {chatHistory.length === 0 ? (
-                  <p style={{ color: 'var(--muted)', margin: 'auto', textAlign: 'center', fontSize: '0.95rem', fontStyle: 'italic' }}>
+                  <p className="text-muted-foreground m-auto text-center text-sm italic max-w-xs leading-relaxed">
                     Select a sender identity above and type a message to start simulating SMS turns.
                   </p>
                 ) : (
                   chatHistory.map((msg, i) => (
                     <div
                       key={i}
-                      style={{
-                        alignSelf: msg.role === 'user' ? 'flex-end' : 'flex-start',
-                        maxWidth: '80%',
-                        background: msg.role === 'user' ? 'var(--accent)' : 'var(--surface)',
-                        color: msg.role === 'user' ? 'var(--accent-fg)' : 'var(--text)',
-                        padding: '10px 14px',
-                        borderRadius: 'var(--radius)',
-                        boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
-                        border: msg.role === 'agent' ? '1px solid var(--border)' : 'none',
-                      }}
+                      className={`max-w-[80%] px-3.5 py-2.5 rounded-lg shadow-sm border ${
+                        msg.role === 'user' 
+                          ? 'self-end bg-primary text-primary-foreground border-transparent' 
+                          : 'self-start bg-card text-foreground border-border'
+                      }`}
                     >
-                      <strong style={{ display: 'block', fontSize: '0.75rem', opacity: 0.8, marginBottom: '2px' }}>
+                      <strong className="block text-xs opacity-80 mb-0.5 font-bold">
                         {msg.sender}
                       </strong>
-                      <span style={{ fontSize: '0.95rem', whiteSpace: 'pre-wrap' }}>{msg.text}</span>
+                      <span className="text-sm whitespace-pre-wrap leading-relaxed">{msg.text}</span>
                     </div>
                   ))
                 )}
                 {simulateSmsMutation.isPending && (
-                  <div style={{ alignSelf: 'flex-start', background: 'var(--surface)', padding: '10px 14px', borderRadius: 'var(--radius)', border: '1px solid var(--border)' }}>
-                    <span style={{ color: 'var(--muted)', fontSize: '0.9rem' }}>Agent thinking...</span>
+                  <div className="self-start bg-card px-3.5 py-2.5 rounded-lg border border-border animate-pulse shadow-sm">
+                    <span className="text-muted-foreground text-sm font-semibold">Agent thinking...</span>
                   </div>
                 )}
               </div>
 
               {/* Input Form */}
-              <form onSubmit={handleSendSms} style={{ display: 'flex', gap: '8px' }}>
+              <form onSubmit={handleSendSms} className="flex gap-2">
                 <input
                   type="text"
                   placeholder="Type a message (e.g. 'what is on tomorrow?' or 'YES' to confirm)"
                   value={smsText}
                   onChange={(e) => setSmsText(e.target.value)}
-                  style={{
-                    flex: 1,
-                    padding: '12px',
-                    borderRadius: 'var(--radius)',
-                    border: '1px solid var(--border)',
-                    background: 'var(--surface)',
-                    color: 'var(--text)',
-                    fontSize: '1rem',
-                  }}
+                  className="flex-1 px-4 py-3 rounded-lg border border-border bg-card text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
                 />
                 <button
                   type="submit"
                   disabled={simulateSmsMutation.isPending}
-                  style={{
-                    padding: '12px 24px',
-                    background: 'var(--accent)',
-                    color: 'var(--accent-fg)',
-                    border: 'none',
-                    borderRadius: 'var(--radius)',
-                    fontWeight: 600,
-                  }}
+                  className="px-6 py-3 bg-primary text-primary-foreground border-none rounded-lg font-semibold hover:bg-primary/95 transition-colors shadow-sm"
                 >
                   Send
                 </button>
@@ -304,34 +280,38 @@ export function Visualizer() {
             </div>
 
             {/* Sidebar Details: Chat turns logs */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', background: 'var(--surface)', padding: '20px', borderRadius: 'var(--radius)', boxShadow: 'var(--shadow)' }}>
-              <h3 style={{ margin: 0, fontSize: '1.1rem' }}>Audit Logs</h3>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '420px', overflowY: 'auto', fontSize: '0.85rem' }}>
+            <div className="flex flex-col gap-4 bg-card p-5 rounded-xl border border-border shadow-sm transition-colors">
+              <h3 className="m-0 text-base font-heading font-bold text-foreground flex items-center gap-2">
+                <Activity className="w-4 h-4 text-primary" /> Audit Logs
+              </h3>
+              <div className="flex flex-col gap-2.5 max-h-[420px] overflow-y-auto text-sm">
                 {loadingLogs ? (
-                  <p style={{ color: 'var(--muted)' }}>Loading turns...</p>
+                  <p className="text-muted-foreground">Loading turns...</p>
                 ) : logsData?.turns.length === 0 ? (
-                  <p style={{ color: 'var(--muted)', fontStyle: 'italic' }}>No turns in chat_turns yet.</p>
+                  <p className="text-muted-foreground font-style-italic">No turns in chat_turns yet.</p>
                 ) : (
                   logsData?.turns.map((turn) => (
-                    <div key={turn.id} style={{ padding: '8px', border: '1px solid var(--border)', borderRadius: '6px', background: 'var(--bg)' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
-                        <span style={{ fontWeight: 'bold', color: turn.role === 'user' ? 'var(--accent)' : 'var(--muted)' }}>
+                    <div key={turn.id} className="p-3 border border-border rounded-lg bg-background flex flex-col gap-1 shadow-sm transition-colors">
+                      <div className="flex justify-between items-center mb-1">
+                        <span className={`font-bold uppercase text-[10px] tracking-wider ${
+                          turn.role === 'user' ? 'text-primary' : 'text-muted-foreground'
+                        }`}>
                           {turn.role.toUpperCase()}
                         </span>
-                        <span style={{ color: 'var(--muted)', fontSize: '0.75rem' }}>
+                        <span className="text-muted-foreground text-xs">
                           {new Date(turn.createdAt).toLocaleTimeString()}
                         </span>
                       </div>
-                      <p style={{ margin: '4px 0', fontSize: '0.85rem', color: 'var(--text)' }}>
+                      <p className="my-1 text-xs text-foreground font-mono leading-relaxed">
                         {turn.text ? turn.text : '[Tool execution details]'}
                       </p>
                       {turn.toolCalls && (
-                        <div style={{ background: 'var(--surface)', padding: '4px', borderRadius: '4px', fontSize: '0.75rem', border: '1px solid var(--border)', marginTop: '4px' }}>
-                          <span style={{ color: '#c4621d', fontWeight: 'bold' }}>Calls:</span> {turn.toolCalls.map((c: any) => c.name).join(', ')}
+                        <div className="bg-card p-1.5 rounded border border-border text-[11px] mt-1">
+                          <span className="text-primary font-bold">Calls:</span> {turn.toolCalls.map((c) => c.name).join(', ')}
                         </div>
                       )}
                       {turn.latencyMs && (
-                        <div style={{ fontSize: '0.7rem', color: 'var(--muted)', marginTop: '2px' }}>
+                        <div className="text-[10px] text-muted-foreground mt-1">
                           Latency: {turn.latencyMs}ms | Tokens: In {turn.inputTokens} / Out {turn.outputTokens}
                         </div>
                       )}
@@ -344,54 +324,49 @@ export function Visualizer() {
         )}
 
         {activeTab === 'integrations' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', background: 'var(--surface)', padding: '20px', borderRadius: 'var(--radius)', boxShadow: 'var(--shadow)' }}>
-            <h2 style={{ margin: 0, fontSize: '1.25rem' }}>Integration Connections</h2>
+          <div className="flex flex-col gap-4 bg-card p-5 rounded-xl border border-border shadow-sm transition-colors">
+            <h2 className="m-0 text-lg font-heading font-bold text-foreground flex items-center gap-2">
+              <Layers className="w-4 h-4 text-primary" /> Integration Connections
+            </h2>
             
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div className="flex flex-col gap-3">
               {loadingInteg ? (
-                <p style={{ color: 'var(--muted)' }}>Loading integrations...</p>
+                <p className="text-muted-foreground">Loading integrations...</p>
               ) : integrationsData?.integrations.length === 0 ? (
                 <div>
-                  <p style={{ color: 'var(--muted)', fontStyle: 'italic' }}>No integrations configured. Set up OAuth in the parent dashboard.</p>
-                  {/* Seed / Start OAuth */}
-                  <a href="/auth/google" style={{ textDecoration: 'none' }}>
-                    <button type="button" style={{ padding: '8px 16px', background: 'var(--accent)', color: 'var(--accent-fg)', border: 'none', borderRadius: 'var(--radius)' }}>
+                  <p className="text-muted-foreground italic mb-3">No integrations configured. Set up OAuth in the parent dashboard.</p>
+                  <a href="/auth/google" className="no-underline">
+                    <button type="button" className="px-4 py-2 bg-primary text-primary-foreground border-none rounded-lg hover:bg-primary/95 transition-colors font-semibold shadow-sm text-sm">
                       Connect Google Account (OAuth)
                     </button>
                   </a>
                 </div>
               ) : (
                 integrationsData?.integrations.map((integ) => (
-                  <div key={integ.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', border: '1px solid var(--border)', borderRadius: 'var(--radius)', background: 'var(--bg)' }}>
+                  <div key={integ.id} className="flex justify-between items-center p-4 border border-border rounded-lg bg-background shadow-sm transition-colors">
                     <div>
-                      <strong style={{ fontSize: '1rem', color: 'var(--text)' }}>
+                      <strong className="text-sm font-bold text-foreground block">
                         {integ.adapterId === 'google_calendar' ? 'Google Calendar' : integ.adapterId === 'google-gmail' ? 'Gmail' : integ.adapterId}
                       </strong>
-                      <div style={{ color: 'var(--muted)', fontSize: '0.8rem', marginTop: '2px' }}>
+                      <div className="text-xs text-muted-foreground mt-0.5">
                         ID: {integ.id} | Owner: {members.find((m) => m.id === integ.ownerMemberId)?.name ?? 'None'}
                       </div>
                       {integ.lastSyncAt && (
-                        <div style={{ color: 'var(--muted)', fontSize: '0.75rem', marginTop: '2px' }}>
+                        <div className="text-xs text-muted-foreground mt-0.5">
                           Last Sync: {new Date(integ.lastSyncAt).toLocaleString()}
                         </div>
                       )}
                       {integ.lastError && (
-                        <div style={{ color: 'var(--error)', fontSize: '0.75rem', marginTop: '2px', fontWeight: 'semibold' }}>
+                        <div className="text-xs text-destructive mt-0.5 font-semibold">
                           Error: {integ.lastError}
                         </div>
                       )}
                     </div>
 
                     <span
-                      style={{
-                        padding: '4px 10px',
-                        borderRadius: '999px',
-                        fontSize: '0.75rem',
-                        fontWeight: 'bold',
-                        textTransform: 'uppercase',
-                        background: integ.status === 'active' ? '#3fb950' : '#d29922',
-                        color: '#fff',
-                      }}
+                      className={`px-2.5 py-1 rounded-full text-xs font-bold uppercase text-white ${
+                        integ.status === 'active' ? 'bg-green-600' : 'bg-yellow-600'
+                      }`}
                     >
                       {integ.status}
                     </span>
@@ -403,38 +378,40 @@ export function Visualizer() {
         )}
 
         {activeTab === 'emails' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', background: 'var(--surface)', padding: '20px', borderRadius: 'var(--radius)', boxShadow: 'var(--shadow)' }}>
-            <h2 style={{ margin: 0, fontSize: '1.25rem' }}>Gmail Intake Stream</h2>
-            <p style={{ color: 'var(--muted)', margin: 0, fontSize: '0.9rem' }}>Emails retrieved via Gmail adapter (last 30 days)</p>
+          <div className="flex flex-col gap-4 bg-card p-5 rounded-xl border border-border shadow-sm transition-colors">
+            <h2 className="m-0 text-lg font-heading font-bold text-foreground flex items-center gap-2">
+              <Mail className="w-4 h-4 text-primary" /> Gmail Intake Stream
+            </h2>
+            <p className="text-muted-foreground -mt-2 text-xs">Emails retrieved via Gmail adapter (last 30 days)</p>
             
-            <div style={{ overflowX: 'auto' }}>
+            <div className="overflow-x-auto">
               {loadingEmails ? (
-                <p style={{ color: 'var(--muted)' }}>Loading emails...</p>
+                <p className="text-muted-foreground">Loading emails...</p>
               ) : emailsData?.emails.length === 0 ? (
-                <p style={{ color: 'var(--muted)', fontStyle: 'italic', padding: '20px 0' }}>No emails cached in SQLite yet.</p>
+                <p className="text-muted-foreground italic py-6 text-center">No emails cached in SQLite yet.</p>
               ) : (
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.9rem', textAlign: 'left' }}>
+                <table className="w-full border-collapse text-sm text-left">
                   <thead>
-                    <tr style={{ borderBottom: '2px solid var(--border)' }}>
-                      <th style={{ padding: '8px' }}>Sender</th>
-                      <th style={{ padding: '8px' }}>Subject</th>
-                      <th style={{ padding: '8px' }}>Body Snippet</th>
-                      <th style={{ padding: '8px' }}>Received At</th>
+                    <tr className="border-b-2 border-border">
+                      <th className="p-3 font-semibold text-muted-foreground text-xs uppercase tracking-wider">Sender</th>
+                      <th className="p-3 font-semibold text-muted-foreground text-xs uppercase tracking-wider">Subject</th>
+                      <th className="p-3 font-semibold text-muted-foreground text-xs uppercase tracking-wider">Body Snippet</th>
+                      <th className="p-3 font-semibold text-muted-foreground text-xs uppercase tracking-wider">Received At</th>
                     </tr>
                   </thead>
                   <tbody>
                     {emailsData?.emails.map((email) => (
-                      <tr key={email.id} style={{ borderBottom: '1px solid var(--border)' }}>
-                        <td style={{ padding: '8px', fontWeight: 'bold', color: 'var(--text)', whiteSpace: 'nowrap' }}>
+                      <tr key={email.id} className="border-b border-border hover:bg-muted/10 transition-colors">
+                        <td className="p-3 font-bold text-foreground whitespace-nowrap">
                           {email.fromAddr}
                         </td>
-                        <td style={{ padding: '8px', color: 'var(--text)' }}>
+                        <td className="p-3 text-foreground">
                           {email.subject}
                         </td>
-                        <td style={{ padding: '8px', color: 'var(--muted)', fontSize: '0.8rem', maxHeight: '40px', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        <td className="p-3 text-xs text-muted-foreground max-w-[300px] truncate">
                           {email.bodyText ? email.bodyText.slice(0, 100) + '...' : '(no body)'}
                         </td>
-                        <td style={{ padding: '8px', color: 'var(--muted)', whiteSpace: 'nowrap', fontSize: '0.8rem' }}>
+                        <td className="p-3 text-xs text-muted-foreground whitespace-nowrap">
                           {new Date(email.receivedAt).toLocaleString()}
                         </td>
                       </tr>
@@ -447,27 +424,31 @@ export function Visualizer() {
         )}
 
         {activeTab === 'members' && (
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
             {/* Allowlisted Members List */}
-            <div style={{ background: 'var(--surface)', padding: '20px', borderRadius: 'var(--radius)', boxShadow: 'var(--shadow)', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <h2 style={{ margin: 0, fontSize: '1.25rem' }}>Allowlisted Members</h2>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div className="flex flex-col gap-4 bg-card p-5 rounded-xl border border-border shadow-sm transition-colors">
+              <h2 className="m-0 text-lg font-heading font-bold text-foreground flex items-center gap-2">
+                <Users className="w-4 h-4 text-primary" /> Allowlisted Members
+              </h2>
+              <div className="flex flex-col gap-3">
                 {loadingLogs ? (
-                  <p style={{ color: 'var(--muted)' }}>Loading family roster...</p>
+                  <p className="text-muted-foreground">Loading family roster...</p>
                 ) : members.length === 0 ? (
-                  <p style={{ color: 'var(--muted)', fontStyle: 'italic' }}>No members allowlisted yet.</p>
+                  <p className="text-muted-foreground italic">No members allowlisted yet.</p>
                 ) : (
                   members.map((member) => {
                     const memberChans = channelsList.filter((c) => c.familyMemberId === member.id);
                     return (
-                      <div key={member.id} style={{ padding: '12px', border: '1px solid var(--border)', borderRadius: 'var(--radius)', background: 'var(--bg)' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                          <strong>{member.name}</strong>
-                          <span style={{ fontSize: '0.8rem', padding: '2px 8px', borderRadius: '999px', background: member.role === 'parent' ? '#c4621d' : '#d68aa3', color: '#fff', textTransform: 'uppercase', fontWeight: 'bold' }}>
+                      <div key={member.id} className="p-4 border border-border rounded-lg bg-background flex flex-col gap-2 shadow-sm transition-colors">
+                        <div className="flex justify-between items-center mb-1">
+                          <strong className="text-foreground">{member.name}</strong>
+                          <span className={`text-xs px-2.5 py-0.5 rounded-full text-white uppercase font-bold ${
+                            member.role === 'parent' ? 'bg-primary' : 'bg-pink-600'
+                          }`}>
                             {member.role}
                           </span>
                         </div>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.8rem', color: 'var(--muted)' }}>
+                        <div className="flex flex-col gap-1 text-xs text-muted-foreground">
                           {memberChans.length === 0 ? (
                             <span>No communication channels registered.</span>
                           ) : (
@@ -486,75 +467,49 @@ export function Visualizer() {
             </div>
 
             {/* Add New Simulated Member */}
-            <div style={{ background: 'var(--surface)', padding: '20px', borderRadius: 'var(--radius)', boxShadow: 'var(--shadow)', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <h2 style={{ margin: 0, fontSize: '1.25rem' }}>Add Simulated Member</h2>
+            <div className="flex flex-col gap-4 bg-card p-5 rounded-xl border border-border shadow-sm transition-colors">
+              <h2 className="m-0 text-lg font-heading font-bold text-foreground">Add Simulated Member</h2>
               
-              <form onSubmit={handleCreateMember} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                  <label style={{ fontSize: '0.85rem', color: 'var(--muted)', fontWeight: 600 }}>Name:</label>
+              <form onSubmit={handleCreateMember} className="flex flex-col gap-3">
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-semibold text-muted-foreground">Name:</label>
                   <input
                     type="text"
                     value={newMemberName}
                     onChange={(e) => setNewMemberName(e.target.value)}
                     placeholder="e.g. Mom, Eva, Dad"
-                    style={{
-                      padding: '8px 12px',
-                      borderRadius: 'var(--radius)',
-                      border: '1px solid var(--border)',
-                      background: 'var(--bg)',
-                      color: 'var(--text)',
-                    }}
+                    className="px-3 py-2 rounded-lg border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
                     required
                   />
                 </div>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                  <label style={{ fontSize: '0.85rem', color: 'var(--muted)', fontWeight: 600 }}>Role:</label>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-semibold text-muted-foreground">Role:</label>
                   <select
                     value={newMemberRole}
                     onChange={(e) => setNewMemberRole(e.target.value as 'parent' | 'kid')}
-                    style={{
-                      padding: '8px 12px',
-                      borderRadius: 'var(--radius)',
-                      border: '1px solid var(--border)',
-                      background: 'var(--bg)',
-                      color: 'var(--text)',
-                    }}
+                    className="px-3 py-2 rounded-lg border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
                   >
                     <option value="parent">Parent</option>
                     <option value="kid">Kid</option>
                   </select>
                 </div>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                  <label style={{ fontSize: '0.85rem', color: 'var(--muted)', fontWeight: 600 }}>Simulated Phone Number:</label>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-xs font-semibold text-muted-foreground">Simulated Phone Number:</label>
                   <input
                     type="text"
                     value={newMemberPhone}
                     onChange={(e) => setNewMemberPhone(e.target.value)}
                     placeholder="e.g. +15551234567"
-                    style={{
-                      padding: '8px 12px',
-                      borderRadius: 'var(--radius)',
-                      border: '1px solid var(--border)',
-                      background: 'var(--bg)',
-                      color: 'var(--text)',
-                    }}
+                    className="px-3 py-2 rounded-lg border border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={createMemberMutation.isPending}
-                  style={{
-                    padding: '10px 16px',
-                    background: 'var(--accent)',
-                    color: 'var(--accent-fg)',
-                    border: 'none',
-                    borderRadius: 'var(--radius)',
-                    fontWeight: 600,
-                    marginTop: '8px',
-                  }}
+                  className="px-4 py-2.5 bg-primary text-primary-foreground border-none rounded-lg font-semibold hover:bg-primary/95 transition-colors shadow-sm text-sm mt-2"
                 >
                   {createMemberMutation.isPending ? 'Adding...' : 'Add Member & Link Channel'}
                 </button>

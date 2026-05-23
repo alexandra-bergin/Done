@@ -4,6 +4,7 @@ import {
   TwilioSignatureError,
   twilioSmsChannel,
 } from '../../integrations/channels/twilio/index.js';
+import { logger } from '../../lib/logger.js';
 
 const router: Router = Router();
 
@@ -30,11 +31,11 @@ router.post('/webhooks/twilio/sms', async (req: Request, res: Response) => {
     turn = await twilioSmsChannel.verifyInbound(req);
   } catch (err) {
     if (err instanceof TwilioSignatureError) {
-      console.warn('[twilio-webhook] signature rejected', err);
+      logger.warn({ err: err.message }, 'twilio-webhook: signature rejected');
       res.status(403).type('text/plain').send('Forbidden');
       return;
     }
-    console.error('[twilio-webhook] verifyInbound failed', err);
+    logger.error({ err: err instanceof Error ? err.message : String(err) }, 'twilio-webhook: verifyInbound failed');
     res.status(400).type('text/plain').send('Bad Request');
     return;
   }
@@ -45,11 +46,14 @@ router.post('/webhooks/twilio/sms', async (req: Request, res: Response) => {
 
   // Background dispatch — we deliberately don't await before responding.
   void dispatch(turn).catch((err) => {
-    console.error('[twilio-webhook] dispatch failed', {
-      channelMessageId: turn?.channelMessageId,
-      from: turn?.fromExternalId,
-      err,
-    });
+    logger.error(
+      {
+        channelMessageId: turn?.channelMessageId,
+        from: turn?.fromExternalId,
+        err: err instanceof Error ? err.message : String(err),
+      },
+      'twilio-webhook: dispatch failed',
+    );
   });
 });
 

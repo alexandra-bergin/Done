@@ -15,7 +15,7 @@ If you've just been spawned to work on this repo, you should also read:
 
 ## Repository layout
 
-This repo (`done/`) is currently the **meta-layer**: vision, roadmap, agent specifications, testing framework. The implementation scaffold lives at sibling `../family-center/` and will consolidate here (decision pending in M0.3 of the roadmap).
+This repo (`done/`) is the unified monorepo: vision, roadmap, agent specifications, testing framework, and the full implementation scaffold (server, web, mcp, shared). The previous sibling `family-center/` was consolidated into this directory in commit `b5f4f9b` (2026-05-23); the canonical working tree is `/Users/alexandrabergin/Documents/GitHub/done/`.
 
 ```
 done/
@@ -97,6 +97,13 @@ Data lives on the family's hardware. Cloud is for compute, never for memory. The
 - Optional: Agent Engine endpoints (M3+)
 
 If you find yourself wanting to add a third-party SaaS, justify it in writing on the PR.
+
+### 6. Styling and Theme Conventions (Added 2026-05-23)
+
+- **Centralized Control**: Always use CSS variables mapped to Tailwind CSS utility classes. Never introduce inline `style={...}` overrides in React TSX/JSX components.
+- **Theme Adaptability**: Any new component must be checked for theme compliance. It should function seamlessly when variables like `--primary`, `--secondary`, `--background`, or `--foreground` change (e.g. toggled between the custom Tide-inspired theme and standard shadcn themes).
+- **Style Overrides Prohibited**: Strictly avoid hardcoding style values (colors, margins, borders, radii). Pull them from Tailwind's extending configurations or utility variables.
+
 
 ## Extension recipes
 

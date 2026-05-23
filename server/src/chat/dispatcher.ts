@@ -4,6 +4,7 @@ import type { ChatTurn, ToolContext } from '@family-center/shared';
 import { adapterRegistry } from '../core/AdapterRegistry.js';
 import { getDb } from '../db/client.js';
 import { memberChannels } from '../db/schema.js';
+import { logger } from '../lib/logger.js';
 import { toolRegistry } from '../mcp/tools/registry.js';
 import * as confirmations from './confirmations.js';
 import * as history from './history.js';
@@ -127,9 +128,15 @@ export async function dispatch(turn: ChatTurn, options: DispatchOptions = {}): P
       chunks.push(chunk);
     }
   } catch (err) {
-    process.stderr.write(
-      `[chat:dispatcher] agent run failed: ${err instanceof Error ? err.stack ?? err.message : String(err)}\n`,
-    );
+    const message = err instanceof Error ? err.message : String(err);
+    const logPayload: Record<string, unknown> = {
+      requestId: ctx.requestId,
+      err: message,
+    };
+    if (process.env.LOG_FULL_STACK === 'true' && err instanceof Error && err.stack) {
+      logPayload.stack = err.stack;
+    }
+    logger.error(logPayload, 'chat:dispatcher agent run failed');
     await safeSend(
       channel,
       resolvedTurn.fromExternalId,

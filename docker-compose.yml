@@ -5,6 +5,7 @@ services:
     ports:
       - "80:80"
       - "443:443"
+    env_file: .env
     volumes:
       - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
       - ./caddy-data:/data
@@ -13,6 +14,7 @@ services:
       - api
       - web
 
+  # bound to internal docker network only; no host exposure
   redis:
     image: redis:7-alpine
     restart: unless-stopped

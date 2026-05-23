@@ -12,6 +12,7 @@ import {
   events as eventsTable,
   integrations as integrationsTable,
 } from '../../../db/schema.js';
+import { logger } from '../../../lib/logger.js';
 import { toolRegistry } from '../../../mcp/tools/registry.js';
 import { getAuthorizedClient } from '../oauth.js';
 import { GOOGLE_CALENDAR_ADAPTER_ID } from './adapter.js';
@@ -198,7 +199,7 @@ async function handleCreateEvent(
     createdExternalId = created.id;
     htmlLink = created.htmlLink ?? htmlLink;
   } else {
-    console.warn('[google_calendar:tools] GOOGLE_CLIENT_ID/SECRET not configured. Running in MOCK/DRY-RUN mode.');
+    logger.warn('google_calendar:tools GOOGLE_CLIENT_ID/SECRET not configured. Running in MOCK/DRY-RUN mode.');
   }
 
   const ownerMemberIds = input.member_ids ?? (ctx.familyMemberId ? [ctx.familyMemberId] : []);
@@ -350,7 +351,7 @@ async function handleUpdateEvent(
     finalStart = calculatedStart ?? event.startTs;
     finalEnd = calculatedEnd ?? event.endTs;
   } else {
-    console.warn('[google_calendar:tools] GOOGLE_CLIENT_ID/SECRET not configured. Running update in MOCK mode.');
+    logger.warn('google_calendar:tools GOOGLE_CLIENT_ID/SECRET not configured. Running update in MOCK mode.');
     if (input.start_iso !== undefined) {
       finalStart = new Date(input.start_iso);
     }
@@ -409,7 +410,7 @@ async function handleDeleteEvent(
       eventId: event.sourceExternalId,
     });
   } else {
-    console.warn('[google_calendar:tools] GOOGLE_CLIENT_ID/SECRET not configured. Running delete in MOCK mode.');
+    logger.warn('google_calendar:tools GOOGLE_CLIENT_ID/SECRET not configured. Running delete in MOCK mode.');
   }
 
   // Delete from local SQLite database

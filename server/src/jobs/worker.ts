@@ -1,3 +1,4 @@
+import { logger } from '../lib/logger.js';
 import { startScheduler } from './scheduler.js';
 
 /**
@@ -7,11 +8,11 @@ import { startScheduler } from './scheduler.js';
  * grow beyond what node-cron can handle directly.
  */
 async function main(): Promise<void> {
-  console.log('[worker] starting family-center scheduler');
+  logger.info('worker: starting family-center scheduler');
   const scheduler = startScheduler();
 
   const shutdown = (signal: string) => {
-    console.log(`[worker] received ${signal}, shutting down`);
+    logger.info({ signal }, 'worker: shutting down');
     scheduler.stop();
     process.exit(0);
   };
@@ -23,6 +24,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((err) => {
-  console.error('[worker] fatal', err);
+  logger.error({ err: err instanceof Error ? err.message : String(err) }, 'worker fatal');
   process.exit(1);
 });

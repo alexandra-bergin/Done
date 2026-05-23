@@ -163,7 +163,7 @@
 
   <!-- =========================== DONE =========================== -->
   <div class="col done">
-    <header class="col-h">Done <span class="count">13</span></header>
+    <header class="col-h">Done <span class="count">22</span></header>
     <div class="col-body">
 
       <div class="card done">
@@ -263,11 +263,84 @@
       </div>
 
       <div class="card done">
+        <span class="id">1.6</span><h3>Twilio SMS channel</h3>
+        <div class="body">
+          <p>X-Twilio-Signature validation. Outbound via <code>messages.create</code>, chunked at 1500 chars.</p>
+        </div>
+        <div class="paths">server/src/integrations/channels/twilio/** · routes/webhooks/twilio.ts</div>
+        <div class="crit">Real number echoes back.</div>
+      </div>
+
+      <div class="card done">
         <span class="id">1.9</span><h3>Family identity &amp; channel allowlist (W02)</h3>
         <div class="body">
           <p>Allowlist checks in chat dispatcher, unmapped channel bounce messaging, and settings CRUD API endpoints under <code>/api/settings/channels</code>.</p>
         </div>
         <div class="paths">server/src/chat/dispatcher.ts · server/src/routes/settings.ts</div>
+      </div>
+
+      <div class="card done">
+        <span class="id">H1</span><h3>Security hardening (review pass)</h3>
+        <div class="body">
+          <p>CORS allowlist driven by <code>ALLOWED_ORIGINS</code> (dev fallback only); <code>/auth/login</code> Redis-backed rate limit 5/IP/10min via <code>checkLoginAttempt</code>; chat dispatcher error logs scrubbed to <code>err.message</code>+requestId (stack behind <code>LOG_FULL_STACK</code>).</p>
+        </div>
+        <div class="paths">server/src/app.ts · routes/auth.ts · chat/rateLimit.ts · chat/dispatcher.ts</div>
+      </div>
+
+      <div class="card done">
+        <span class="id">H2</span><h3>Startup config validation</h3>
+        <div class="body">
+          <p><code>PUBLIC_BASE_URL</code> and <code>TELEGRAM_WEBHOOK_SECRET</code> validated at boot — fail loud on bad config instead of silent 500s during real webhooks.</p>
+        </div>
+        <div class="paths">server/src/bootstrap.ts · routes/webhooks/telegram.ts</div>
+      </div>
+
+      <div class="card done">
+        <span class="id">H3</span><h3>Structured logging (pino)</h3>
+        <div class="body">
+          <p>Single <code>logger</code> module — pino-pretty in dev, JSON in prod. Replaced 79 <code>console.*</code> call sites across 17 files. Zero <code>console.*</code> remain in <code>server/src</code>.</p>
+        </div>
+        <div class="paths">server/src/lib/logger.ts · server/src/**</div>
+      </div>
+
+      <div class="card done">
+        <span class="id">H4</span><h3>MCP write tool exposure (W01 critical)</h3>
+        <div class="body">
+          <p>MCP stdio binary now registers read + write + calendar-write + weather tools (was read-only). Claude Desktop can call <code>add_task</code>, <code>rsvp_event</code>, <code>snooze_alert</code>, <code>create_event</code>, <code>update_event</code>, <code>delete_event</code>, <code>get_weather</code>.</p>
+        </div>
+        <div class="paths">mcp/src/server.ts</div>
+      </div>
+
+      <div class="card done">
+        <span class="id">H5</span><h3>MCP context guard + shared-types tightening</h3>
+        <div class="body">
+          <p><code>MCP_FAMILY_MEMBER_ID</code> env-driven context; mutating calls rejected when null instead of creating unattributed rows. <code>ToolDefinition.inputSchema</code> typed as <code>ZodTypeAny</code> (was <code>unknown</code>). <code>rsvpEvent</code> response now reflects persisted state.</p>
+        </div>
+        <div class="paths">mcp/src/server.ts · shared/src/types/tools.ts · server/src/mcp/tools/write/rsvpEvent.ts</div>
+      </div>
+
+      <div class="card done">
+        <span class="id">H6</span><h3>Web type-safety pass</h3>
+        <div class="body">
+          <p>Visualizer <code>any[]</code> replaced with shared <code>ToolCall</code>/<code>ToolResult</code> types; <code>isApiError</code> type-guard in Login (no more unsafe casts); <code>onError</code> handlers on mutations. Stale tracked <code>vite.config.js</code> + <code>.map</code> untracked.</p>
+        </div>
+        <div class="paths">web/src/pages/{Visualizer,Login,Today}.tsx · web/src/lib/auth.ts</div>
+      </div>
+
+      <div class="card done">
+        <span class="id">H7</span><h3>Hardening misc</h3>
+        <div class="body">
+          <p>Email snippet sanitization (control chars + 200 char cap, prompt-injection mitigation); SQLite <code>PRAGMA wal_autocheckpoint=1000</code>; <code>reviveRecord</code> validates <code>role</code> enum from JSON.</p>
+        </div>
+        <div class="paths">server/src/mcp/tools/read/searchInbox.ts · server/src/db/client.ts · server/src/chat/history.ts</div>
+      </div>
+
+      <div class="card done">
+        <span class="id">H8</span><h3>Infra &amp; CI</h3>
+        <div class="body">
+          <p>GitHub Actions CI (typecheck + build on push/PR); <code>.gitignore</code> covers Vite config artifacts + scoped <code>*.map</code>; <code>AGENTS.md</code> stale sibling-repo reference updated to unified <code>done/</code> path; Redis confirmed bound to internal docker network only.</p>
+        </div>
+        <div class="paths">.github/workflows/ci.yml · .gitignore · AGENTS.md · docker-compose.yml</div>
       </div>
 
     </div>
@@ -282,7 +355,7 @@
 
   <!-- ========================== WAVE 1 ========================== -->
   <div class="col active">
-    <header class="col-h">Wave 1 — Active <span class="count">7</span></header>
+    <header class="col-h">Wave 1 — Active <span class="count">6</span></header>
     <div class="col-body">
 
       <div class="card active">
@@ -318,15 +391,6 @@
         </div>
         <div class="paths">server/src/integrations/channels/telegram/** · routes/webhooks/telegram.ts</div>
         <div class="crit">Real bot echoes "echo: &lt;text&gt;" via dispatcher stub.</div>
-      </div>
-
-      <div class="card active">
-        <span class="id">1.6</span><h3>Twilio SMS channel</h3>
-        <div class="body">
-          <p>X-Twilio-Signature validation. Outbound via <code>messages.create</code>, chunked at 1500 chars.</p>
-        </div>
-        <div class="paths">server/src/integrations/channels/twilio/** · routes/webhooks/twilio.ts</div>
-        <div class="crit">Real number echoes back.</div>
       </div>
 
       <div class="card active">

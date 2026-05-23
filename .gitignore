@@ -45,3 +45,11 @@ test-results/
 
 # Vite
 .vite/
+
+# Vite compiled-config artifacts (vite.config.ts is the source of truth)
+web/vite.config.js
+web/vite.config.js.map
+
+# Sourcemaps from web/server builds (scoped to avoid catching intentional .map files)
+web/**/*.map
+server/**/*.map

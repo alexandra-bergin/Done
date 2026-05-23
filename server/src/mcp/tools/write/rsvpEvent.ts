@@ -62,12 +62,19 @@ async function handleRsvpEvent(
     .set({ rsvpStatus: parsed.response })
     .where(eq(invitations.id, parsed.invitation_id));
 
+  const refreshed = await db
+    .select()
+    .from(invitations)
+    .where(eq(invitations.id, parsed.invitation_id))
+    .limit(1);
+  const persisted = refreshed[0] ?? row;
+
   return {
-    id: row.id,
-    rsvpStatus: parsed.response,
-    partyForKidId: parsed.child_member_id ?? row.partyForKidId,
-    host: row.host,
-    eventTs: row.eventTs ? row.eventTs.toISOString() : null,
+    id: persisted.id,
+    rsvpStatus: persisted.rsvpStatus,
+    partyForKidId: persisted.partyForKidId,
+    host: persisted.host,
+    eventTs: persisted.eventTs ? persisted.eventTs.toISOString() : null,
   };
 }
 

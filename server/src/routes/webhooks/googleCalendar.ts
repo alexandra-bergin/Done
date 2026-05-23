@@ -1,5 +1,6 @@
 import { Router, type Request, type Response } from 'express';
 import { syncGoogleCalendarIntegration } from '../../integrations/google/calendar/syncJob.js';
+import { logger } from '../../lib/logger.js';
 
 const router: Router = Router();
 
@@ -20,25 +21,33 @@ router.post('/webhooks/google-calendar/:integrationId?', (req: Request, res: Res
   res.status(200).send('OK');
 
   if (resourceState === 'sync') {
-    // This is the initial sync confirmation request from Google
-    console.log(`[webhooks/google-calendar] Sync channel established for integration ${integrationId}`);
+    logger.info({ integrationId }, 'webhooks/google-calendar: sync channel established');
     return;
   }
 
   if (typeof integrationId !== 'string' || integrationId.length === 0) {
-    console.warn('[webhooks/google-calendar] Received ping with missing or invalid channel token.');
+    logger.warn('webhooks/google-calendar: ping with missing or invalid channel token');
     return;
   }
 
   // Trigger sync asynchronously in the background so we don't block
   void syncGoogleCalendarIntegration(integrationId)
     .then((result) => {
-      console.log(
-        `[webhooks/google-calendar] Synced integration ${integrationId} on webhook ping. raw=${result.rawCount} inserted=${result.inserted} updated=${result.updated}`,
+      logger.info(
+        {
+          integrationId,
+          raw: result.rawCount,
+          inserted: result.inserted,
+          updated: result.updated,
+        },
+        'webhooks/google-calendar: synced on webhook ping',
       );
     })
     .catch((err) => {
-      console.error(`[webhooks/google-calendar] Sync failed on webhook ping for integration ${integrationId}:`, err);
+      logger.error(
+        { integrationId, err: err instanceof Error ? err.message : String(err) },
+        'webhooks/google-calendar: sync failed on webhook ping',
+      );
     });
 });
 

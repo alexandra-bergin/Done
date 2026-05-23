@@ -11,6 +11,7 @@ import {
   households as householdsTable,
 } from '../../../db/schema.js';
 import { decryptJson, encryptJson } from '../../../auth/tokenStore.js';
+import { logger } from '../../../lib/logger.js';
 import { getAuthorizedClient } from '../oauth.js';
 import {
   GOOGLE_CALENDAR_ADAPTER_ID,
@@ -248,9 +249,9 @@ export async function syncGoogleCalendarIntegration(
                 },
               });
             } catch (stopErr) {
-              console.warn(
-                `[google_calendar] failed to stop old watch channel for ${integrationId}`,
-                stopErr,
+              logger.warn(
+                { integrationId, err: stopErr instanceof Error ? stopErr.message : String(stopErr) },
+                'google_calendar: failed to stop old watch channel',
               );
             }
           }
@@ -270,9 +271,9 @@ export async function syncGoogleCalendarIntegration(
             ? Number(watchResp.data.expiration)
             : undefined;
         } catch (watchErr) {
-          console.error(
-            `[google_calendar] failed to register watch channel for ${integrationId}`,
-            watchErr,
+          logger.error(
+            { integrationId, err: watchErr instanceof Error ? watchErr.message : String(watchErr) },
+            'google_calendar: failed to register watch channel',
           );
         }
       }
@@ -330,8 +331,10 @@ export async function syncAllGoogleCalendars(): Promise<SyncResult[]> {
     } catch (err) {
       // Per-integration errors are already persisted on the row; we
       // log and continue so one bad account doesn't block the others.
-      // eslint-disable-next-line no-console
-      console.error(`[google_calendar] sync failed for ${id}`, err);
+      logger.error(
+        { integrationId: id, err: err instanceof Error ? err.message : String(err) },
+        'google_calendar: sync failed',
+      );
     }
   }
   return results;

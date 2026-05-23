@@ -1,5 +1,6 @@
 import type { Express } from 'express';
 import { adapterRegistry } from './core/AdapterRegistry.js';
+import { logger } from './lib/logger.js';
 import { toolRegistry } from './mcp/tools/registry.js';
 
 // Adapter + tool registrations (Wave 1)
@@ -20,6 +21,8 @@ import telegramWebhookRouter from './routes/webhooks/telegram.js';
 import twilioWebhookRouter from './routes/webhooks/twilio.js';
 import googleCalendarWebhookRouter from './routes/webhooks/googleCalendar.js';
 import visualizerRouter from './routes/visualizer.js';
+import notesRouter from './routes/notes.js';
+import alertsRouter from './routes/alerts.js';
 
 export interface BootstrapResult {
   registeredAdapters: string[];
@@ -44,7 +47,40 @@ interface RegistrationStep {
  * stack from coming up. Failures are logged with the step name so it's
  * obvious what to fix.
  */
+function validatePublicBaseUrl(): void {
+  const raw = process.env.PUBLIC_BASE_URL;
+  if (!raw || raw.trim().length === 0) {
+    throw new Error('PUBLIC_BASE_URL is required (used by Twilio signature validation and webhook registration)');
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    throw new Error(`PUBLIC_BASE_URL is not a valid absolute URL: ${raw}`);
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw new Error(`PUBLIC_BASE_URL must use http(s); got ${parsed.protocol}`);
+  }
+}
+
+function validateTelegramWebhookSecret(): void {
+  if (!process.env.TELEGRAM_BOT_TOKEN) {
+    // Telegram isn't configured at all — skip; the adapter registration step
+    // will fail soft if it's missing.
+    return;
+  }
+  const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
+  if (!secret || secret.trim().length === 0) {
+    throw new Error(
+      'TELEGRAM_WEBHOOK_SECRET must be set when TELEGRAM_BOT_TOKEN is configured (used to guard /webhooks/telegram/:secret)',
+    );
+  }
+}
+
 export async function bootstrap(app: Express): Promise<BootstrapResult> {
+  validatePublicBaseUrl();
+  validateTelegramWebhookSecret();
+
   const registrations: RegistrationStep[] = [
     // Tools FIRST — read tools claim the canonical names (e.g. list_events),
     // then integration-specific tools layer on top (e.g. create_event from
@@ -66,7 +102,7 @@ export async function bootstrap(app: Express): Promise<BootstrapResult> {
       await step.run();
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      console.warn(`[bootstrap] ${step.name} registration failed: ${msg}`);
+      logger.warn({ step: step.name, err: msg }, 'bootstrap: registration failed');
     }
   }
 
@@ -81,6 +117,8 @@ export async function bootstrap(app: Express): Promise<BootstrapResult> {
     { name: 'webhooks/twilio', mount: () => app.use(twilioWebhookRouter) },
     { name: 'webhooks/google-calendar', mount: () => app.use(googleCalendarWebhookRouter) },
     { name: 'api/visualizer', mount: () => app.use(visualizerRouter) },
+    { name: 'api/notes', mount: () => app.use('/api/notes', notesRouter) },
+    { name: 'api/alerts', mount: () => app.use('/api/alerts', alertsRouter) },
   ];
 
   const mounted: string[] = [];
@@ -90,7 +128,7 @@ export async function bootstrap(app: Express): Promise<BootstrapResult> {
       mounted.push(r.name);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      console.warn(`[bootstrap] router ${r.name} failed to mount: ${msg}`);
+      logger.warn({ router: r.name, err: msg }, 'bootstrap: router failed to mount');
     }
   }
 

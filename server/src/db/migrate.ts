@@ -1,6 +1,7 @@
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
+import { logger } from '../lib/logger.js';
 import { getDb } from './client.js';
 
 const db = getDb();
 migrate(db, { migrationsFolder: './drizzle' });
-console.log('Migrations applied.');
+logger.info('Migrations applied.');

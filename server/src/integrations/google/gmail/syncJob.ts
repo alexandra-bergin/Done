@@ -10,6 +10,7 @@ import {
   integrations as integrationsTable,
 } from '../../../db/schema.js';
 import { decryptJson, encryptJson } from '../../../auth/tokenStore.js';
+import { logger } from '../../../lib/logger.js';
 import { getAuthorizedClient } from '../oauth.js';
 import {
   decodeBase64Url,
@@ -72,8 +73,10 @@ export async function syncGmail(ctx: AdapterContext): Promise<RawItem[]> {
       // A single message failing should not abort the whole sync; log
       // (via lastError on the integration row, set by the caller) and
       // skip. We intentionally swallow here so the loop keeps going.
-      // eslint-disable-next-line no-console
-      console.error(`gmail sync: failed to fetch message ${id}`, err);
+      logger.error(
+        { messageId: id, err: err instanceof Error ? err.message : String(err) },
+        'gmail sync: failed to fetch message',
+      );
       continue;
     }
 
@@ -280,7 +283,10 @@ export async function syncAllGmail(): Promise<GmailSyncResult[]> {
     try {
       results.push(await syncGmailIntegration(id));
     } catch (err) {
-      console.error(`[google_gmail] sync failed for ${id}`, err);
+      logger.error(
+        { integrationId: id, err: err instanceof Error ? err.message : String(err) },
+        'google_gmail: sync failed',
+      );
     }
   }
   return results;

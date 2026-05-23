@@ -5,11 +5,14 @@ import {
   CallToolRequestSchema,
   ListToolsRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js';
-import { ZodError, type ZodTypeAny } from 'zod';
+import { ZodError } from 'zod';
 import { zodToJsonSchema } from 'zod-to-json-schema';
 import type { ToolContext, ToolDefinition } from '@family-center/shared';
 import { toolRegistry } from '@family-center/server/src/mcp/tools/registry.js';
 import { register as registerReadTools } from '@family-center/server/src/mcp/tools/read/index.js';
+import { register as registerWriteTools } from '@family-center/server/src/mcp/tools/write/index.js';
+import { registerCalendarTools } from '@family-center/server/src/integrations/google/calendar/tools.js';
+import { registerWeatherTools } from '@family-center/server/src/integrations/weather/tools.js';
 
 /**
  * family-center MCP server.
@@ -35,19 +38,23 @@ function safeStr(v: unknown): string {
 }
 
 function registerAllTools(): void {
-  // Stream 1.4 read tools.
-  try {
-    registerReadTools();
-  } catch (err) {
-    logErr('failed to register read tools', err);
-    throw err;
+  // The MCP process has its own per-process registry, so each stream's
+  // tools must be registered explicitly here (the api server's bootstrap
+  // does not run in this process).
+  const steps: Array<[string, () => void]> = [
+    ['read tools (1.4)', registerReadTools],
+    ['write tools (1.7)', registerWriteTools],
+    ['calendar tools (1.1)', registerCalendarTools],
+    ['weather tools (1.3)', registerWeatherTools],
+  ];
+  for (const [label, fn] of steps) {
+    try {
+      fn();
+    } catch (err) {
+      logErr(`failed to register ${label}`, err);
+      throw err;
+    }
   }
-
-  // Other Wave 1 streams' tools (write tools from 1.7, calendar create_event
-  // from 1.1, weather from 1.3) are registered by the api server's bootstrap.
-  // The MCP process gets a separate registry instance per-process; for now,
-  // only the read tools listed above are exposed. The orchestrator will add
-  // calls here for the other streams once they land.
 }
 
 function buildToolList(): Array<{
@@ -58,19 +65,25 @@ function buildToolList(): Array<{
   return toolRegistry.list().map((tool) => ({
     name: tool.name,
     description: tool.description,
-    inputSchema: zodToJsonSchema(tool.inputSchema as ZodTypeAny, {
+    inputSchema: zodToJsonSchema(tool.inputSchema, {
       $refStrategy: 'none',
       target: 'jsonSchema7',
     }) as Record<string, unknown>,
   }));
 }
 
+const FAMILY_MEMBER_ID = process.env.MCP_FAMILY_MEMBER_ID?.trim() || null;
+
 function makeContext(): ToolContext {
   return {
-    familyMemberId: null,
+    familyMemberId: FAMILY_MEMBER_ID,
     channel: 'mcp',
     requestId: randomUUID(),
   };
+}
+
+function isMutating(tool: ToolDefinition): boolean {
+  return tool.mutating === true || tool.kind === 'write';
 }
 
 async function callTool(name: string, rawInput: unknown): Promise<{ content: Array<{ type: 'text'; text: string }>; isError?: boolean }> {
@@ -82,10 +95,9 @@ async function callTool(name: string, rawInput: unknown): Promise<{ content: Arr
     };
   }
 
-  const schema = tool.inputSchema as ZodTypeAny;
   let parsed: unknown;
   try {
-    parsed = schema.parse(rawInput ?? {});
+    parsed = tool.inputSchema.parse(rawInput ?? {});
   } catch (err) {
     if (err instanceof ZodError) {
       return {
@@ -101,8 +113,20 @@ async function callTool(name: string, rawInput: unknown): Promise<{ content: Arr
     throw err;
   }
 
+  const ctx = makeContext();
+  if (isMutating(tool) && ctx.familyMemberId === null) {
+    return {
+      content: [
+        {
+          type: 'text',
+          text: `Refusing to run mutating tool "${name}" without a caller identity. Set the MCP_FAMILY_MEMBER_ID env var to attribute writes.`,
+        },
+      ],
+      isError: true,
+    };
+  }
+
   try {
-    const ctx = makeContext();
     const result = await tool.handler(parsed, ctx);
     return {
       content: [

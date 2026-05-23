@@ -2,6 +2,7 @@ import cron from 'node-cron';
 import { syncAllGoogleCalendars } from '../integrations/google/calendar/syncJob.js';
 import { runWeatherSync } from '../integrations/weather/syncJob.js';
 import { syncAllGmail } from '../integrations/google/gmail/syncJob.js';
+import { logger } from '../lib/logger.js';
 
 /**
  * In-process cron scheduler. Each integration's syncJob is invoked on a
@@ -16,7 +17,7 @@ export function startScheduler(): { stop: () => void } {
     try {
       await fn();
     } catch (err) {
-      console.warn(`[cron:${name}]`, err);
+      logger.warn({ job: name, err: err instanceof Error ? err.message : String(err) }, 'cron job failed');
     }
   };
 
