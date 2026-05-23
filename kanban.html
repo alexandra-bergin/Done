@@ -163,7 +163,7 @@
 
   <!-- =========================== DONE =========================== -->
   <div class="col done">
-    <header class="col-h">Done <span class="count">11</span></header>
+    <header class="col-h">Done <span class="count">13</span></header>
     <div class="col-body">
 
       <div class="card done">
@@ -254,6 +254,22 @@
         <div class="paths">web/src/pages/Visualizer.tsx · server/src/routes/visualizer.ts</div>
       </div>
 
+      <div class="card done">
+        <span class="id">1.1</span><h3>Google Calendar bidirectional sync (W01)</h3>
+        <div class="body">
+          <p>OAuth flow, incremental pull sync with <code>syncToken</code>, <code>update_event</code> and <code>delete_event</code> write tools with YES-confirmation, and Google Calendar webhook watch notifications.</p>
+        </div>
+        <div class="paths">server/src/integrations/google/calendar/** · server/src/routes/webhooks/googleCalendar.ts</div>
+      </div>
+
+      <div class="card done">
+        <span class="id">1.9</span><h3>Family identity &amp; channel allowlist (W02)</h3>
+        <div class="body">
+          <p>Allowlist checks in chat dispatcher, unmapped channel bounce messaging, and settings CRUD API endpoints under <code>/api/settings/channels</code>.</p>
+        </div>
+        <div class="paths">server/src/chat/dispatcher.ts · server/src/routes/settings.ts</div>
+      </div>
+
     </div>
   </div>
 
@@ -266,17 +282,8 @@
 
   <!-- ========================== WAVE 1 ========================== -->
   <div class="col active">
-    <header class="col-h">Wave 1 — Active <span class="count">8</span></header>
+    <header class="col-h">Wave 1 — Active <span class="count">7</span></header>
     <div class="col-body">
-
-      <div class="card active">
-        <span class="id">1.1</span><h3>Google Calendar adapter</h3>
-        <div class="body">
-          <p>OAuth init/callback + BullMQ sync job (next 60d) + <code>list_events</code> &amp; <code>create_event</code> tools.</p>
-        </div>
-        <div class="paths">server/src/integrations/google/calendar/** · google/oauth.ts</div>
-        <div class="crit">Real account sync writes ≥1 row; <code>create_event</code> inserts via API.</div>
-      </div>
 
       <div class="card active">
         <span class="id">1.2</span><h3>Gmail adapter (raw fetch)</h3>
