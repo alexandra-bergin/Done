@@ -132,6 +132,11 @@ async function pickIntegrationForCreate(
     );
 
   if (rows.length === 0) {
+    const clientId = process.env.GOOGLE_CLIENT_ID;
+    const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+    if (!clientId || !clientSecret) {
+      return 'mock_google_calendar_integration';
+    }
     throw new Error('No active Google Calendar integration is connected.');
   }
 
@@ -164,23 +169,36 @@ async function handleCreateEvent(
   }
 
   const integrationId = await pickIntegrationForCreate(ctx.familyMemberId);
-  const client = await getAuthorizedClient(integrationId);
-  const calendar = google.calendar({ version: 'v3', auth: client });
+  
+  let createdExternalId = 'mock_gcal_event_' + randomUUID();
+  let htmlLink = `https://calendar.google.com/event?id=${createdExternalId}`;
 
-  const insertResp = await calendar.events.insert({
-    calendarId: 'primary',
-    requestBody: {
-      summary: input.title,
-      ...(input.description ? { description: input.description } : {}),
-      ...(input.location ? { location: input.location } : {}),
-      start: { dateTime: start.toISOString() },
-      end: { dateTime: end.toISOString() },
-    },
-  });
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
 
-  const created = insertResp.data;
-  if (!created.id) {
-    throw new Error('Google did not return an event id');
+  if (clientId && clientSecret) {
+    const client = await getAuthorizedClient(integrationId);
+    const calendar = google.calendar({ version: 'v3', auth: client });
+
+    const insertResp = await calendar.events.insert({
+      calendarId: 'primary',
+      requestBody: {
+        summary: input.title,
+        ...(input.description ? { description: input.description } : {}),
+        ...(input.location ? { location: input.location } : {}),
+        start: { dateTime: start.toISOString() },
+        end: { dateTime: end.toISOString() },
+      },
+    });
+
+    const created = insertResp.data;
+    if (!created.id) {
+      throw new Error('Google did not return an event id');
+    }
+    createdExternalId = created.id;
+    htmlLink = created.htmlLink ?? htmlLink;
+  } else {
+    console.warn('[google_calendar:tools] GOOGLE_CLIENT_ID/SECRET not configured. Running in MOCK/DRY-RUN mode.');
   }
 
   const ownerMemberIds = input.member_ids ?? (ctx.familyMemberId ? [ctx.familyMemberId] : []);
@@ -189,7 +207,7 @@ async function handleCreateEvent(
   const row: typeof eventsTable.$inferInsert = {
     id: randomUUID(),
     sourceIntegrationId: integrationId,
-    sourceExternalId: created.id,
+    sourceExternalId: createdExternalId,
     title: input.title,
     description: input.description ?? null,
     startTs: start,
@@ -199,7 +217,7 @@ async function handleCreateEvent(
     ownerMemberIds,
     kind: 'calendar',
     metadata: {
-      gcalHtmlLink: created.htmlLink ?? null,
+      gcalHtmlLink: htmlLink,
       createdVia: 'tool:create_event',
       requestId: ctx.requestId,
     },
@@ -269,58 +287,77 @@ async function handleUpdateEvent(
     throw new Error(`Event not found: ${input.id}`);
   }
 
-  const client = await getAuthorizedClient(event.sourceIntegrationId);
-  const calendar = google.calendar({ version: 'v3', auth: client });
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
 
-  // Fetch the existing event from Google Calendar
-  const gcalResp = await calendar.events.get({
-    calendarId: 'primary',
-    eventId: event.sourceExternalId,
-  });
+  let finalStart = event.startTs;
+  let finalEnd = event.endTs;
 
-  const gcalEvent = gcalResp.data;
+  if (clientId && clientSecret) {
+    const client = await getAuthorizedClient(event.sourceIntegrationId);
+    const calendar = google.calendar({ version: 'v3', auth: client });
 
-  // Merge changes
-  const requestBody = { ...gcalEvent };
+    // Fetch the existing event from Google Calendar
+    const gcalResp = await calendar.events.get({
+      calendarId: 'primary',
+      eventId: event.sourceExternalId,
+    });
 
-  if (input.title !== undefined) {
-    requestBody.summary = input.title;
-  }
-  if (input.description !== undefined) {
-    requestBody.description = input.description;
-  }
-  if (input.location !== undefined) {
-    requestBody.location = input.location;
-  }
+    const gcalEvent = gcalResp.data;
 
-  if (input.start_iso !== undefined) {
-    const start = new Date(input.start_iso);
-    if (Number.isNaN(start.getTime())) {
-      throw new Error('start_iso must be a valid ISO timestamp');
+    // Merge changes
+    const requestBody = { ...gcalEvent };
+
+    if (input.title !== undefined) {
+      requestBody.summary = input.title;
     }
-    requestBody.start = { dateTime: start.toISOString() };
-  }
-  if (input.end_iso !== undefined) {
-    const end = new Date(input.end_iso);
-    if (Number.isNaN(end.getTime())) {
-      throw new Error('end_iso must be a valid ISO timestamp');
+    if (input.description !== undefined) {
+      requestBody.description = input.description;
     }
-    requestBody.end = { dateTime: end.toISOString() };
-  }
+    if (input.location !== undefined) {
+      requestBody.location = input.location;
+    }
 
-  // Validate start/end times if both are present
-  const finalStart = requestBody.start?.dateTime ? new Date(requestBody.start.dateTime) : null;
-  const finalEnd = requestBody.end?.dateTime ? new Date(requestBody.end.dateTime) : null;
-  if (finalStart && finalEnd && finalEnd.getTime() < finalStart.getTime()) {
-    throw new Error('End time must be greater than or equal to start time');
-  }
+    if (input.start_iso !== undefined) {
+      const start = new Date(input.start_iso);
+      if (Number.isNaN(start.getTime())) {
+        throw new Error('start_iso must be a valid ISO timestamp');
+      }
+      requestBody.start = { dateTime: start.toISOString() };
+    }
+    if (input.end_iso !== undefined) {
+      const end = new Date(input.end_iso);
+      if (Number.isNaN(end.getTime())) {
+        throw new Error('end_iso must be a valid ISO timestamp');
+      }
+      requestBody.end = { dateTime: end.toISOString() };
+    }
 
-  // Update in Google Calendar
-  await calendar.events.update({
-    calendarId: 'primary',
-    eventId: event.sourceExternalId,
-    requestBody,
-  });
+    // Validate start/end times if both are present
+    const calculatedStart = requestBody.start?.dateTime ? new Date(requestBody.start.dateTime) : null;
+    const calculatedEnd = requestBody.end?.dateTime ? new Date(requestBody.end.dateTime) : null;
+    if (calculatedStart && calculatedEnd && calculatedEnd.getTime() < calculatedStart.getTime()) {
+      throw new Error('End time must be greater than or equal to start time');
+    }
+
+    // Update in Google Calendar
+    await calendar.events.update({
+      calendarId: 'primary',
+      eventId: event.sourceExternalId,
+      requestBody,
+    });
+
+    finalStart = calculatedStart ?? event.startTs;
+    finalEnd = calculatedEnd ?? event.endTs;
+  } else {
+    console.warn('[google_calendar:tools] GOOGLE_CLIENT_ID/SECRET not configured. Running update in MOCK mode.');
+    if (input.start_iso !== undefined) {
+      finalStart = new Date(input.start_iso);
+    }
+    if (input.end_iso !== undefined) {
+      finalEnd = new Date(input.end_iso);
+    }
+  }
 
   // Update in local DB
   const now = new Date();
@@ -330,8 +367,8 @@ async function handleUpdateEvent(
       title: input.title !== undefined ? input.title : event.title,
       description: input.description !== undefined ? input.description : event.description,
       location: input.location !== undefined ? input.location : event.location,
-      startTs: finalStart ?? event.startTs,
-      endTs: finalEnd ?? event.endTs,
+      startTs: finalStart,
+      endTs: finalEnd,
       ownerMemberIds: input.member_ids !== undefined ? input.member_ids : event.ownerMemberIds,
       updatedAt: now,
     })
@@ -359,14 +396,21 @@ async function handleDeleteEvent(
     throw new Error(`Event not found: ${input.id}`);
   }
 
-  const client = await getAuthorizedClient(event.sourceIntegrationId);
-  const calendar = google.calendar({ version: 'v3', auth: client });
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
 
-  // Delete from Google Calendar
-  await calendar.events.delete({
-    calendarId: 'primary',
-    eventId: event.sourceExternalId,
-  });
+  if (clientId && clientSecret) {
+    const client = await getAuthorizedClient(event.sourceIntegrationId);
+    const calendar = google.calendar({ version: 'v3', auth: client });
+
+    // Delete from Google Calendar
+    await calendar.events.delete({
+      calendarId: 'primary',
+      eventId: event.sourceExternalId,
+    });
+  } else {
+    console.warn('[google_calendar:tools] GOOGLE_CLIENT_ID/SECRET not configured. Running delete in MOCK mode.');
+  }
 
   // Delete from local SQLite database
   await db
