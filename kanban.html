@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>family-center — execution kanban</title>
+<style>
+  :root {
+    --bg: #0e1116;
+    --panel: #161b22;
+    --panel-2: #1c232c;
+    --border: #2a313c;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #7aa2f7;
+    --done: #3fb950;
+    --blocked: #f85149;
+    --active: #d29922;
+    --queued: #58a6ff;
+    --later: #8b949e;
+    --tag-bg: #21262d;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font: 14px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif; }
+  header {
+    padding: 20px 24px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap;
+  }
+  header h1 { font-size: 18px; margin: 0; font-weight: 600; letter-spacing: -0.01em; }
+  header .sub { color: var(--muted); font-size: 13px; }
+  header .meta { margin-left: auto; color: var(--muted); font-size: 12px; }
+  .legend { display: flex; gap: 14px; padding: 10px 24px; border-bottom: 1px solid var(--border); font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+  .legend .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+  .legend .done    .dot { background: var(--done); }
+  .legend .blocked .dot { background: var(--blocked); }
+  .legend .active  .dot { background: var(--active); }
+  .legend .queued  .dot { background: var(--queued); }
+  .legend .later   .dot { background: var(--later); }
+  .board {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(280px, 1fr));
+    gap: 14px;
+    padding: 18px;
+    overflow-x: auto;
+  }
+  .col {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    display: flex; flex-direction: column;
+    min-height: 200px;
+  }
+  .col header.col-h {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 8px;
+    font-weight: 600; font-size: 13px;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+  .col header.col-h .count {
+    margin-left: auto;
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 500;
+    background: var(--tag-bg);
+    padding: 2px 7px;
+    border-radius: 10px;
+  }
+  .col.done    header.col-h { color: var(--done); }
+  .col.blocked header.col-h { color: var(--blocked); }
+  .col.active  header.col-h { color: var(--active); }
+  .col.queued  header.col-h { color: var(--queued); }
+  .col.later   header.col-h { color: var(--later); }
+  .col-body { padding: 10px; display: flex; flex-direction: column; gap: 10px; }
+  .card {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .card .id {
+    display: inline-block;
+    font: 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--muted);
+    background: var(--tag-bg);
+    padding: 3px 6px;
+    border-radius: 4px;
+    margin-right: 6px;
+  }
+  .card h3 {
+    font-size: 13.5px; font-weight: 600; margin: 0 0 6px;
+    display: inline;
+  }
+  .card .body { margin-top: 6px; color: var(--muted); font-size: 12.5px; }
+  .card .body p { margin: 4px 0; }
+  .card .paths {
+    font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: #a5b5c8;
+    background: #11161d;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 5px 7px;
+    margin-top: 6px;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+  .card .crit {
+    margin-top: 6px;
+    color: var(--text);
+    font-size: 12.5px;
+    border-left: 2px solid var(--accent);
+    padding: 2px 0 2px 8px;
+  }
+  .tags { margin-top: 6px; display: flex; gap: 5px; flex-wrap: wrap; }
+  .tag {
+    font-size: 10.5px;
+    color: var(--muted);
+    background: var(--tag-bg);
+    border-radius: 4px;
+    padding: 2px 6px;
+  }
+  .tag.dep { color: var(--accent); }
+  .tag.wave { color: var(--queued); }
+  .card.done    { border-left: 3px solid var(--done); }
+  .card.blocked { border-left: 3px solid var(--blocked); }
+  .card.active  { border-left: 3px solid var(--active); }
+  .card.queued  { border-left: 3px solid var(--queued); }
+  .card.later   { border-left: 3px solid var(--later); }
+  footer {
+    color: var(--muted);
+    font-size: 12px;
+    padding: 12px 24px 24px;
+    border-top: 1px solid var(--border);
+  }
+  footer a { color: var(--accent); }
+  @media (max-width: 1280px) {
+    .board { grid-template-columns: repeat(3, minmax(280px, 1fr)); }
+  }
+  @media (max-width: 800px) {
+    .board { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>family-center</h1>
+  <span class="sub">self-hosted family virtual personal assistant — execution kanban</span>
+  <span class="meta">snapshot: 2026-05-23</span>
+</header>
+
+<div class="legend">
+  <span class="done"><span class="dot"></span>Done</span>
+  <span class="blocked"><span class="dot"></span>Blocked</span>
+  <span class="active"><span class="dot"></span>Wave 1 — Active</span>
+  <span class="queued"><span class="dot"></span>Wave 2 — Queued</span>
+  <span class="later"><span class="dot"></span>Wave 3 — Later</span>
+</div>
+
+<section class="board">
+
+  <!-- =========================== DONE =========================== -->
+  <div class="col done">
+    <header class="col-h">Done <span class="count">7</span></header>
+    <div class="col-body">
+
+      <div class="card done">
+        <span class="id">P0</span><h3>Workspace + tsconfig + scripts</h3>
+        <div class="body">
+          <p>pnpm workspaces wired across <code>shared/server/web/mcp</code>; root scripts for build, typecheck, db, compose.</p>
+        </div>
+        <div class="paths">package.json · pnpm-workspace.yaml · tsconfig.base.json</div>
+      </div>
+
+      <div class="card done">
+        <span class="id">P0</span><h3>Shared types</h3>
+        <div class="body">
+          <p>family, events, integrations, chat, tools, alerts — discriminated <code>UnifiedRecord</code> union; types frozen for all consumers.</p>
+        </div>
+        <div class="paths">shared/src/types/*.ts</div>
+      </div>
+
+      <div class="card done">
+        <span class="id">P0</span><h3>DB schema (17 tables)</h3>
+        <div class="body">
+          <p>Drizzle SQLite schema with FKs + unique indexes. Includes chat_sessions, chat_turns, pending_confirmations, member_channels.</p>
+        </div>
+        <div class="paths">server/src/db/schema.ts · client.ts · migrate.ts</div>
+      </div>
+
+      <div class="card done">
+        <span class="id">P0</span><h3>Core adapter interfaces + registry</h3>
+        <div class="body">
+          <p><code>IntegrationAdapter</code>, <code>ChannelAdapter</code>, Map-based <code>AdapterRegistry</code>. Boot wires 5 adapters with try/catch isolation.</p>
+        </div>
+        <div class="paths">server/src/core/*.ts · bootstrap.ts</div>
+      </div>
+
+      <div class="card done">
+        <span class="id">P0</span><h3>Auth primitives</h3>
+        <div class="body">
+          <p>HMAC-signed session cookies (timing-safe verify) + AES-256-GCM token store with random IV.</p>
+        </div>
+        <div class="paths">server/src/auth/{passphrase,tokenStore}.ts</div>
+      </div>
+
+      <div class="card done">
+        <span class="id">P0</span><h3>Docker compose graph</h3>
+        <div class="body">
+          <p>caddy → api/web · api → redis · worker + mcp → api. Dockerfiles for server + web. Caddyfile reverse-proxies.</p>
+        </div>
+        <div class="paths">docker-compose.yml · docker/{Dockerfile.server,Dockerfile.web,Caddyfile}</div>
+      </div>
+
+      <div class="card done">
+        <span class="id">P0</span><h3>.env.example</h3>
+        <div class="body">
+          <p>All required vars documented: MASTER_KEY, HOUSEHOLD_PASSPHRASE, ANTHROPIC_API_KEY, GOOGLE_*, TELEGRAM_*, TWILIO_*, REDIS_URL, DATABASE_URL, rate limits.</p>
+        </div>
+        <div class="paths">.env.example</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ========================= BLOCKED ========================= -->
+  <div class="col blocked">
+    <header class="col-h">Blocked <span class="count">3</span></header>
+    <div class="col-body">
+
+      <div class="card blocked">
+        <span class="id">B1</span><h3>Drizzle migrations folder missing</h3>
+        <div class="body">
+          <p><code>server/drizzle/</code> doesn't exist — <code>pnpm db:migrate</code> will fail.</p>
+        </div>
+        <div class="crit">Fix: run <code>pnpm db:generate</code>, commit the generated SQL.</div>
+      </div>
+
+      <div class="card blocked">
+        <span class="id">B2</span><h3>Cron scheduler never started</h3>
+        <div class="body">
+          <p><code>startScheduler()</code> defined at <code>server/src/jobs/scheduler.ts:11</code> but never called. Calendar (15-min) + weather (5am) syncs silently won't fire.</p>
+        </div>
+        <div class="crit">Fix: import and call after <code>bootstrap()</code> resolves in <code>server/src/index.ts</code>.</div>
+      </div>
+
+      <div class="card blocked">
+        <span class="id">B3</span><h3>Unused <code>docker/nginx.conf</code></h3>
+        <div class="body">
+          <p>Caddy is the real reverse proxy; nginx.conf is unreferenced dead code.</p>
+        </div>
+        <div class="crit">Fix: delete the file (or document why it stays).</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ========================== WAVE 1 ========================== -->
+  <div class="col active">
+    <header class="col-h">Wave 1 — Active <span class="count">8</span></header>
+    <div class="col-body">
+
+      <div class="card active">
+        <span class="id">1.1</span><h3>Google Calendar adapter</h3>
+        <div class="body">
+          <p>OAuth init/callback + BullMQ sync job (next 60d) + <code>list_events</code> &amp; <code>create_event</code> tools.</p>
+        </div>
+        <div class="paths">server/src/integrations/google/calendar/** · google/oauth.ts</div>
+        <div class="crit">Real account sync writes ≥1 row; <code>create_event</code> inserts via API.</div>
+      </div>
+
+      <div class="card active">
+        <span class="id">1.2</span><h3>Gmail adapter (raw fetch)</h3>
+        <div class="body">
+          <p>Last 30d message metadata + body into <code>email_messages</code>. Dedupe on <code>gmail_message_id</code>. No parsing — Wave 2.</p>
+        </div>
+        <div class="paths">server/src/integrations/google/gmail/**</div>
+        <div class="tags"><span class="tag dep">← 1.1 OAuth</span></div>
+      </div>
+
+      <div class="card active">
+        <span class="id">1.3</span><h3>Weather adapter (Open-Meteo)</h3>
+        <div class="body">
+          <p>Daily 5am cron stores 7-day forecast for configured zip. <code>get_weather(date_range)</code> tool. No auth.</p>
+        </div>
+        <div class="paths">server/src/integrations/weather/**</div>
+        <div class="tags"><span class="tag dep">← B2 scheduler</span></div>
+      </div>
+
+      <div class="card active">
+        <span class="id">1.4</span><h3>MCP read tools</h3>
+        <div class="body">
+          <p>list_events, get_today, get_kid_schedule, find_conflicts, get_weather. Zod schemas + Drizzle queries. MCP Inspector lists 5.</p>
+        </div>
+        <div class="paths">server/src/mcp/tools/read/** · mcp/src/server.ts</div>
+      </div>
+
+      <div class="card active">
+        <span class="id">1.5</span><h3>Telegram channel</h3>
+        <div class="body">
+          <p><code>telegraf</code> + path-secret webhook validation. <code>verifyInbound</code> → ChatTurn, <code>send</code> outbound. Hand off to dispatcher.</p>
+        </div>
+        <div class="paths">server/src/integrations/channels/telegram/** · routes/webhooks/telegram.ts</div>
+        <div class="crit">Real bot echoes "echo: &lt;text&gt;" via dispatcher stub.</div>
+      </div>
+
+      <div class="card active">
+        <span class="id">1.6</span><h3>Twilio SMS channel</h3>
+        <div class="body">
+          <p>X-Twilio-Signature validation. Outbound via <code>messages.create</code>, chunked at 1500 chars.</p>
+        </div>
+        <div class="paths">server/src/integrations/channels/twilio/** · routes/webhooks/twilio.ts</div>
+        <div class="crit">Real number echoes back.</div>
+      </div>
+
+      <div class="card active">
+        <span class="id">1.7</span><h3>Chat agent + write tools</h3>
+        <div class="body">
+          <p>Streaming Anthropic agent loop, 4 write tools (<code>add_task</code>, <code>rsvp_event</code>, <code>snooze_alert</code>, <code>create_calendar_event</code>) w/ YES-confirmation, Redis token bucket, history persistence.</p>
+        </div>
+        <div class="paths">server/src/ai/chatAgent.ts · mcp/tools/write/** · chat/{dispatcher,confirmations,rateLimit}.ts</div>
+        <div class="tags"><span class="tag dep">← 1.4 read tools</span></div>
+      </div>
+
+      <div class="card active">
+        <span class="id">1.8</span><h3>Today view + auth gate</h3>
+        <div class="body">
+          <p>Passphrase login + Today page rendering <code>/api/events/today</code>. shadcn Card + Tanstack Query. Cypress with fixture data.</p>
+        </div>
+        <div class="paths">web/src/pages/{Today,Login}.tsx · components/EventList.tsx · server/src/routes/{auth,events}.ts</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ========================== WAVE 2 ========================== -->
+  <div class="col queued">
+    <header class="col-h">Wave 2 — Queued <span class="count">6</span></header>
+    <div class="col-body">
+
+      <div class="card queued">
+        <span class="id">2.1</span><h3>Invitation parser</h3>
+        <div class="body">
+          <p>LLM extractor on EVite / Paperless Post / SignupGenius senders → <code>invitations</code> rows.</p>
+        </div>
+        <div class="paths">server/src/parsers/invitations/**</div>
+        <div class="tags"><span class="tag dep">← 1.2 Gmail</span></div>
+      </div>
+
+      <div class="card queued">
+        <span class="id">2.2</span><h3>TeamSnap adapter</h3>
+        <div class="body">
+          <p>OAuth or API key. Sync events + map team → kid.</p>
+        </div>
+        <div class="paths">server/src/integrations/teamsnap/**</div>
+        <div class="tags"><span class="tag dep">← 1.4</span></div>
+      </div>
+
+      <div class="card queued">
+        <span class="id">2.3</span><h3>SignupGenius adapter</h3>
+        <div class="body">
+          <p>Email-derived; reuses <code>email_messages</code>. Confirmation emails → <code>events</code>.</p>
+        </div>
+        <div class="paths">server/src/integrations/signupgenius/**</div>
+        <div class="tags"><span class="tag dep">← 1.2, 1.4</span></div>
+      </div>
+
+      <div class="card queued">
+        <span class="id">2.4</span><h3>Todoist adapter</h3>
+        <div class="body">
+          <p>API-key adapter. Overrides 1.7's <code>add_task</code> with two-way sync every 10 min.</p>
+        </div>
+        <div class="paths">server/src/integrations/todoist/**</div>
+        <div class="tags"><span class="tag dep">← 1.4, 1.7</span></div>
+      </div>
+
+      <div class="card queued">
+        <span class="id">2.5</span><h3>Smart alerts engine</h3>
+        <div class="body">
+          <p>Deterministic conflict detector + LLM soft alerts. Hourly cron writes <code>alerts</code>.</p>
+        </div>
+        <div class="paths">server/src/ai/alerts/**</div>
+        <div class="tags"><span class="tag dep">← 1.1, 1.3</span></div>
+      </div>
+
+      <div class="card queued">
+        <span class="id">2.6</span><h3>Inbox + Calendar + Alerts views</h3>
+        <div class="body">
+          <p>Inbox with one-click RSVP, Calendar month grid, Alerts list w/ snooze + dismiss.</p>
+        </div>
+        <div class="paths">web/src/pages/{Inbox,Calendar,Alerts}.tsx</div>
+        <div class="tags"><span class="tag dep">← 1.8, 2.1, 2.5</span></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ========================== WAVE 3 ========================== -->
+  <div class="col later">
+    <header class="col-h">Wave 3 — Later <span class="count">7</span></header>
+    <div class="col-body">
+
+      <div class="card later">
+        <span class="id">3.1</span><h3>WhatsApp channel</h3>
+        <div class="body">
+          <p>Twilio Sandbox or 360dialog as third <code>ChannelAdapter</code>. Reuses dispatcher + agent.</p>
+        </div>
+        <div class="paths">server/src/integrations/channels/whatsapp/**</div>
+      </div>
+
+      <div class="card later">
+        <span class="id">3.2</span><h3>Drive adapter</h3>
+        <div class="body">
+          <p>Surfaces shared school folders into <code>documents</code>. Tool <code>find_document(query)</code>.</p>
+        </div>
+        <div class="paths">server/src/integrations/google/drive/**</div>
+      </div>
+
+      <div class="card later">
+        <span class="id">3.3</span><h3>Weekly digest job</h3>
+        <div class="body">
+          <p>Sunday 6pm cron sends per-parent digest via email + Telegram + SMS.</p>
+        </div>
+        <div class="paths">server/src/ai/digest/**</div>
+      </div>
+
+      <div class="card later">
+        <span class="id">3.4</span><h3>Settings UI</h3>
+        <div class="body">
+          <p>Connect/disconnect integrations, manage allowlist, rotate household passphrase.</p>
+        </div>
+        <div class="paths">web/src/pages/Settings/**</div>
+      </div>
+
+      <div class="card later">
+        <span class="id">3.5</span><h3>Backups + observability</h3>
+        <div class="body">
+          <p>Nightly SQLite dump, Pino structured logs, <code>/health</code> + <code>/metrics</code>.</p>
+        </div>
+        <div class="paths">server/src/ops/**</div>
+      </div>
+
+      <div class="card later">
+        <span class="id">3.6</span><h3>LLM cost dashboard</h3>
+        <div class="body">
+          <p>Chart of <code>chat_turns</code> + digest token usage.</p>
+        </div>
+        <div class="paths">web/src/pages/Usage.tsx</div>
+      </div>
+
+      <div class="card later">
+        <span class="id">3.7</span><h3>E2E hardening</h3>
+        <div class="body">
+          <p>Playwright suite: auth + Today + Inbox + chat-via-channel mocked.</p>
+        </div>
+        <div class="paths">tests/e2e/**</div>
+      </div>
+
+    </div>
+  </div>
+
+</section>
+
+<footer>
+  Plan source: <code>~/.claude/plans/we-are-creating-a-silly-sketch.md</code>
+  · Repo: <code>~/Documents/GitHub/family-center</code>
+  · Open this file directly in a browser (<code>open kanban.html</code>).
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>done — open-source infrastructure for the work of family</title>
+<style>
+  :root {
+    --bg: #f5efe6;
+    --panel: #faf6ee;
+    --ink: #1a1815;
+    --ink-2: #2d2823;
+    --muted: #6b6357;
+    --rule: #d9cfbf;
+    --accent: #c4621d;
+    --accent-soft: #f0e0c8;
+    --chalk-blue: #6ba3c0;
+    --chalk-pink: #d68aa3;
+    --chalk-yellow: #e0c060;
+    --chalk-green: #8aa66b;
+    --max: 880px;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.6 "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: var(--max); margin: 0 auto; padding: 0 28px; }
+  .mono { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; }
+  .sans { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif; }
+
+  /* ============ NAV ============ */
+  nav.top {
+    border-bottom: 1px solid var(--rule);
+    padding: 14px 0;
+    background: var(--bg);
+    position: sticky; top: 0; z-index: 10;
+    backdrop-filter: blur(6px);
+    background-color: rgba(245, 239, 230, 0.85);
+  }
+  nav.top .wrap { display: flex; align-items: baseline; gap: 22px; }
+  nav.top .mark {
+    font-weight: 700; font-size: 18px; letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+  nav.top .mark::after {
+    content: ""; display: inline-block; width: 8px; height: 8px;
+    background: var(--accent); border-radius: 50%;
+    margin-left: 4px; vertical-align: 2px;
+  }
+  nav.top .links { display: flex; gap: 18px; margin-left: auto; font-size: 13px; }
+  nav.top .links a { color: var(--muted); text-decoration: none; }
+  nav.top .links a:hover { color: var(--accent); }
+
+  /* ============ HERO ============ */
+  .hero { padding: 88px 0 56px; }
+  .hero .eyebrow {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--accent); margin-bottom: 18px;
+  }
+  .hero h1 {
+    font-size: clamp(38px, 5.6vw, 64px);
+    line-height: 1.05;
+    letter-spacing: -0.025em;
+    font-weight: 600;
+    margin: 0 0 22px;
+    color: var(--ink);
+  }
+  .hero h1 em { font-style: italic; color: var(--accent); font-weight: 500; }
+  .hero .lede {
+    font-size: 20px; line-height: 1.55; color: var(--ink-2);
+    max-width: 680px; margin: 0 0 28px;
+  }
+  .hero .meta {
+    display: flex; gap: 18px; align-items: center;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px; color: var(--muted);
+    border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+    padding: 12px 0; margin-top: 32px;
+    flex-wrap: wrap;
+  }
+  .hero .meta strong { color: var(--ink); font-weight: 600; }
+  .hero .meta .pill {
+    background: var(--accent-soft); color: var(--accent);
+    padding: 2px 8px; border-radius: 999px; font-size: 11px;
+  }
+
+  /* ============ ARTIFACT (photo) ============ */
+  .artifact { margin: 56px 0 72px; }
+  .artifact figure { margin: 0; }
+  .artifact .frame {
+    background: var(--panel);
+    border: 1px solid var(--rule);
+    padding: 14px;
+    border-radius: 4px;
+    box-shadow:
+      0 1px 0 rgba(0,0,0,0.02),
+      0 12px 32px -16px rgba(60, 40, 20, 0.25);
+  }
+  .artifact img {
+    display: block; width: 100%; height: auto;
+    border-radius: 2px;
+    filter: saturate(0.95);
+  }
+  .artifact figcaption {
+    margin-top: 18px;
+    font-size: 14.5px; line-height: 1.55;
+    color: var(--muted);
+    max-width: 620px;
+  }
+  .artifact figcaption .label {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase;
+    color: var(--accent); display: block; margin-bottom: 6px;
+  }
+
+  /* ============ SECTIONS ============ */
+  section.s { padding: 56px 0; border-top: 1px solid var(--rule); }
+  section.s .num {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px; color: var(--accent);
+    letter-spacing: 0.12em; margin-bottom: 10px;
+  }
+  section.s h2 {
+    font-size: clamp(28px, 3.4vw, 38px);
+    line-height: 1.15; letter-spacing: -0.018em;
+    font-weight: 600; margin: 0 0 24px;
+    max-width: 720px;
+  }
+  section.s p { font-size: 17px; line-height: 1.65; color: var(--ink-2); max-width: 680px; margin: 0 0 18px; }
+  section.s p.tight { max-width: 620px; }
+  section.s ul { padding-left: 1.1em; max-width: 680px; margin: 16px 0; }
+  section.s li { margin-bottom: 8px; color: var(--ink-2); }
+
+  /* ============ DRIFT GRID ============ */
+  .drift {
+    display: grid; grid-template-columns: repeat(2, 1fr);
+    gap: 16px; margin: 28px 0;
+    max-width: 680px;
+  }
+  .drift .card {
+    background: var(--panel); border: 1px solid var(--rule);
+    border-radius: 6px; padding: 16px 18px;
+  }
+  .drift .card .src {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 6px;
+  }
+  .drift .card .what { font-size: 15px; color: var(--ink); margin-bottom: 4px; font-weight: 500; }
+  .drift .card .when { font-size: 13.5px; color: var(--muted); font-style: italic; }
+
+  /* ============ HOW IT WORKS ============ */
+  .arch {
+    background: var(--panel); border: 1px solid var(--rule);
+    border-radius: 8px; padding: 28px;
+    margin: 28px 0 8px;
+  }
+  .arch .row {
+    display: grid; grid-template-columns: 140px 1fr;
+    gap: 18px; padding: 16px 0;
+    border-bottom: 1px dashed var(--rule);
+  }
+  .arch .row:last-child { border-bottom: 0; }
+  .arch .row .k {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--accent); padding-top: 3px;
+  }
+  .arch .row .v { font-size: 15.5px; line-height: 1.55; color: var(--ink-2); }
+  .arch .row .v strong { color: var(--ink); font-weight: 600; }
+  .arch .row .v code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 13px; background: var(--accent-soft); color: var(--accent);
+    padding: 1px 6px; border-radius: 3px;
+  }
+
+  /* ============ SWARM DIAGRAM ============ */
+  .swarm { margin: 32px 0; }
+  .swarm .ascii {
+    background: var(--panel);
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    padding: 22px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12.5px; line-height: 1.55;
+    color: var(--ink-2);
+    white-space: pre;
+    overflow-x: auto;
+  }
+  .swarm .ascii .a { color: var(--accent); }
+  .swarm .ascii .b { color: var(--chalk-blue); }
+  .swarm .ascii .g { color: var(--chalk-green); }
+  .swarm .ascii .m { color: var(--muted); }
+
+  /* ============ AUDIENCES ============ */
+  .audiences { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 28px; }
+  .audiences .who {
+    background: var(--panel); border: 1px solid var(--rule); border-radius: 6px;
+    padding: 20px 18px;
+  }
+  .audiences .who h3 {
+    font-size: 18px; margin: 0 0 6px; color: var(--ink); font-weight: 600;
+  }
+  .audiences .who .tag {
+    display: inline-block; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .audiences .who.kids       .tag { color: var(--chalk-pink); }
+  .audiences .who.parents    .tag { color: var(--accent); }
+  .audiences .who.grandparents .tag { color: var(--chalk-blue); }
+  .audiences .who p {
+    font-size: 14px; line-height: 1.55; color: var(--muted); margin: 0;
+  }
+  .audiences .who .ex {
+    margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--rule);
+    font-style: italic; font-size: 13.5px; color: var(--ink-2);
+  }
+
+  /* ============ PRINCIPLES ============ */
+  .principles { margin: 24px 0; max-width: 680px; }
+  .principles .row {
+    display: grid; grid-template-columns: 28px 1fr; gap: 14px;
+    padding: 12px 0; border-bottom: 1px solid var(--rule);
+  }
+  .principles .row:last-child { border-bottom: 0; }
+  .principles .row .n {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--accent); font-size: 13px; padding-top: 3px;
+  }
+  .principles .row .t strong { display: block; color: var(--ink); font-size: 16px; margin-bottom: 2px; }
+  .principles .row .t span { color: var(--muted); font-size: 14.5px; line-height: 1.55; }
+
+  /* ============ CTA ============ */
+  .cta {
+    background: var(--ink); color: var(--bg);
+    border-radius: 10px; padding: 36px 32px;
+    margin: 12px 0 0;
+  }
+  .cta h2 { color: var(--bg); margin: 0 0 12px; }
+  .cta p { color: #d9cfbf; max-width: 580px; margin: 0 0 22px; font-size: 16.5px; }
+  .cta .links {
+    display: flex; gap: 12px; flex-wrap: wrap;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 13px;
+  }
+  .cta .links a {
+    color: var(--bg); border: 1px solid #4a4035;
+    padding: 8px 14px; border-radius: 6px;
+    text-decoration: none;
+  }
+  .cta .links a.primary { background: var(--accent); border-color: var(--accent); }
+  .cta .links a:hover { border-color: var(--accent); }
+
+  /* ============ FOOTER ============ */
+  footer {
+    padding: 36px 0 48px;
+    color: var(--muted);
+    font-size: 13px;
+    border-top: 1px solid var(--rule);
+    margin-top: 56px;
+  }
+  footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+  footer .wrap .mono { font-size: 12px; }
+
+  @media (max-width: 700px) {
+    .drift, .audiences { grid-template-columns: 1fr; }
+    .arch .row { grid-template-columns: 1fr; gap: 4px; }
+    .hero { padding: 56px 0 32px; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="top">
+  <div class="wrap">
+    <div class="mark">done</div>
+    <div class="links sans">
+      <a href="#drift">the problem</a>
+      <a href="#vision">vision</a>
+      <a href="#how">how it works</a>
+      <a href="#who">who it's for</a>
+      <a href="#contribute">contribute</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">open source · self-hosted · for families</div>
+    <h1>The work of family is real work.<br/><em>done</em> is the infrastructure for it.</h1>
+    <p class="lede">
+      Every family already has a system &mdash; a chalkboard, a Google Calendar, a fridge note, a group chat,
+      a school portal nobody can log in to. None of them stay in sync.
+      <strong>done</strong> is the layer that reconciles them, watches for what's slipping,
+      and quietly does the small things before they become missed practices and forgotten RSVPs.
+    </p>
+    <div class="meta">
+      <span><strong>license</strong> open source</span>
+      <span><strong>brain</strong> Gemini 3.5 Flash</span>
+      <span><strong>SDK</strong> Google Gen AI</span>
+      <span><strong>runtime</strong> Agent Engine</span>
+      <span class="pill">vision draft &middot; 2026-05-23</span>
+    </div>
+  </div>
+</header>
+
+<section class="artifact">
+  <div class="wrap">
+    <figure>
+      <div class="frame">
+        <img src="assets/chalkboard.jpg" alt="A handwritten family calendar on a chalkboard: weekly grid on top, monthly grid in the middle, sections for SCHEDULE, REMINDERS, GROCERIES, and MENU at the bottom." />
+      </div>
+      <figcaption>
+        <span class="label">the artifact</span>
+        Our family calendar. Every Sunday someone rewrites it in chalk.
+        By Tuesday it disagrees with Google. By Friday no one trusts either one.
+        <strong>done</strong> doesn't replace this &mdash; it honors it, by keeping every copy of the truth aligned.
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="s" id="drift">
+  <div class="wrap">
+    <div class="num">01 &middot; the problem</div>
+    <h2>Every family runs a parallel system. The cost of drift is invisible until someone misses the recital.</h2>
+    <p>
+      The chalkboard is one source of truth. So is the shared Google Calendar.
+      And the school portal. And the Sunday-morning text from grandma. And the printed soccer schedule on the fridge.
+      Each of them is correct, in isolation. Together they form a quiet, expensive contradiction that the household pays for in
+      small mistakes &mdash; the carpool no one was supposed to drive, the party never RSVP'd to, the doctor's appointment that
+      moved a week ago.
+    </p>
+
+    <div class="drift">
+      <div class="card">
+        <div class="src">Google Calendar</div>
+        <div class="what">Soccer practice 4:30pm</div>
+        <div class="when">Updated Sunday by Dad</div>
+      </div>
+      <div class="card">
+        <div class="src">Chalkboard</div>
+        <div class="what">Soccer practice 5:00pm</div>
+        <div class="when">Written Saturday by Eva</div>
+      </div>
+      <div class="card">
+        <div class="src">TeamSnap email</div>
+        <div class="what">Soccer moved to 5:30pm</div>
+        <div class="when">Sent Monday, unread</div>
+      </div>
+      <div class="card">
+        <div class="src">Group text</div>
+        <div class="what">"Are we doing soccer today?"</div>
+        <div class="when">Tuesday 4:42pm</div>
+      </div>
+    </div>
+
+    <p class="tight">
+      No one is at fault. The systems are. We're going to fix the systems.
+    </p>
+  </div>
+</section>
+
+<section class="s" id="vision">
+  <div class="wrap">
+    <div class="num">02 &middot; the vision</div>
+    <h2>An always-on assistant for the household &mdash; open source, agent-driven, yours.</h2>
+    <p>
+      <strong>done</strong> is open-source infrastructure for managing the complexity of family life.
+      It connects the calendars, inboxes, school portals, and chat threads your family already uses,
+      runs a swarm of small specialized agents over them on a continuous schedule, and acts &mdash;
+      RSVP'ing, rescheduling, reminding, syncing &mdash; with confirmation from the human in charge.
+    </p>
+    <p>
+      It is not a SaaS. There is no account to lose, no subscription to forget, no data leaving your home server.
+      Run it on a Mac mini in a closet, a Raspberry Pi, or a $5/mo VPS. Bring your own Google API key.
+      The codebase, the agents, the prompts, the schema &mdash; all open, all auditable, all yours to fork.
+    </p>
+
+    <div class="principles">
+      <div class="row"><div class="n">01</div><div class="t"><strong>Honor the existing system.</strong><span>The chalkboard isn't a bug. It's where the family already looks. done reconciles to it, not against it.</span></div></div>
+      <div class="row"><div class="n">02</div><div class="t"><strong>Proactive, not reactive.</strong><span>Agents review on a schedule &mdash; not when you remember to ask. The drift gets caught before it becomes a missed event.</span></div></div>
+      <div class="row"><div class="n">03</div><div class="t"><strong>Confirmation before action.</strong><span>Writes to the world (RSVP, calendar edit, message sent) always pass through a human. Reads run free.</span></div></div>
+      <div class="row"><div class="n">04</div><div class="t"><strong>Multi-generational by default.</strong><span>A nine-year-old, a forty-year-old, and a seventy-year-old all use it. The interface adapts; the data doesn't.</span></div></div>
+      <div class="row"><div class="n">05</div><div class="t"><strong>Local-first, federated when needed.</strong><span>Family data lives on family hardware. Cloud is for compute, not for memory.</span></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="s" id="how">
+  <div class="wrap">
+    <div class="num">03 &middot; how it works</div>
+    <h2>A deep subagent swarm with a calendar at its center.</h2>
+    <p>
+      At the heart of <strong>done</strong> is a Google Calendar that is treated as the household's source of truth &mdash;
+      because it already is. Every other source (chalkboard photo, school email, TeamSnap, SignupGenius, EVite, SMS, a kid's
+      voice memo) is an <em>input</em> to the swarm. The swarm reads, parses, deduplicates, asks for confirmation, and writes
+      back to Calendar bidirectionally.
+    </p>
+
+    <div class="arch">
+      <div class="row">
+        <div class="k">brain</div>
+        <div class="v"><strong>Gemini 3.5 Flash</strong> via the <code>@google/genai</code> SDK. Fast, cheap, agentic. Tool calling and parallel function calls do the heavy lifting; Pro is reserved for the weekly digest.</div>
+      </div>
+      <div class="row">
+        <div class="k">runtime</div>
+        <div class="v"><strong>Gemini Enterprise Agent Engine</strong> for managed agent deployment, Sessions for per-family context, and Memory Bank for long-term household memory across runs.</div>
+      </div>
+      <div class="row">
+        <div class="k">inputs</div>
+        <div class="v">Google Calendar, Gmail, TeamSnap, SignupGenius, EVite, Paperless Post, Todoist, weather, SMS, Telegram, voice notes, <strong>and a phone photo of the chalkboard</strong>.</div>
+      </div>
+      <div class="row">
+        <div class="k">schedule</div>
+        <div class="v">Continuous review on cron: 15-min calendar sync, hourly conflict scan, nightly digest prep, Sunday weekly summary. No "ask me" required.</div>
+      </div>
+      <div class="row">
+        <div class="k">sync</div>
+        <div class="v">Bidirectional with Google Calendar. Source of truth stays where the family already trusts it. The chalkboard photo becomes a tracked input, not a competing system.</div>
+      </div>
+      <div class="row">
+        <div class="k">action</div>
+        <div class="v">Writes always pass through human confirmation via SMS, Telegram, or the web UI. <code>Reply YES to RSVP Eva for Taylor's party.</code></div>
+      </div>
+    </div>
+
+    <div class="swarm">
+      <div class="ascii"><span class="m">                          ┌─────────────────────────┐</span>
+<span class="m">                          │</span>   <span class="a">Google Calendar</span>       <span class="m">│</span>  <span class="m">← source of truth</span>
+<span class="m">                          └────────────┬────────────┘</span>
+<span class="m">                                       │ bidirectional sync</span>
+<span class="m">                          ┌────────────┴────────────┐</span>
+<span class="m">                          │</span>   <span class="b">orchestrator agent</span>    <span class="m">│</span>  <span class="m">Gemini 3.5 Flash</span>
+<span class="m">                          └─┬───┬───┬───┬───┬───┬─┬─┘</span>
+<span class="m">                            │   │   │   │   │   │ │</span>
+<span class="g">  ┌──── parser ────┐</span>     <span class="m">│   │   │   │   │   │ │</span>     <span class="g">┌──── action ────┐</span>
+<span class="g">  │ chalkboard OCR │</span>◀────┘   <span class="m">│   │   │   │   │ │</span>     <span class="g">│ rsvp + calendar│</span>
+<span class="g">  │ email triage  │</span>◀────────┘   <span class="m">│   │   │   │ │</span>     <span class="g">│ conflict alert │</span>
+<span class="g">  │ sms intake    │</span>◀────────────┘   <span class="m">│   │   │ │</span>     <span class="g">│ digest writer  │</span>
+<span class="g">  └────────────────┘</span>                 <span class="m">│   │   │ │</span>     <span class="g">└────────────────┘</span>
+                                       <span class="m">│   │   │ │</span>
+                            <span class="m">┌──────────┘   │   │ └──────────┐</span>
+                            <span class="m">│</span>   <span class="b">conflict</span>   <span class="m">│</span>   <span class="m">│</span>   <span class="b">memory</span>   <span class="m">│</span>
+                            <span class="m">│</span>   <span class="b">detector</span>   <span class="m">│</span>   <span class="m">│</span>   <span class="b">(Bank)</span>   <span class="m">│</span>
+                            <span class="m">└─────────────┘   └─────────────┘</span></div>
+    </div>
+
+    <p>
+      The orchestrator runs on every input event and on a schedule. It delegates to specialist subagents:
+      a chalkboard OCR/parser agent, an email triage agent, an RSVP agent, a conflict detector, a digest writer,
+      a memory keeper. Each one has a narrow tool surface and a focused prompt. They compose. The depth of the
+      swarm is what makes the household feel <em>handled</em>.
+    </p>
+  </div>
+</section>
+
+<section class="s" id="who">
+  <div class="wrap">
+    <div class="num">04 &middot; who it's for</div>
+    <h2>One household. Three interfaces. Same data.</h2>
+    <p>
+      Every family member is a different kind of user with a different relationship to the schedule.
+      <strong>done</strong> doesn't ask any of them to learn a new app. It meets them where they already are.
+    </p>
+
+    <div class="audiences">
+      <div class="who kids">
+        <div class="tag">kids</div>
+        <h3>"What am I doing tomorrow?"</h3>
+        <p>Voice or text. No login. A kid texts the family number and gets a plain answer about their day &mdash; what time, who's driving, what to bring.</p>
+        <div class="ex">"You have soccer at 5:30. Mom is driving. Bring your blue jersey, it's clean."</div>
+      </div>
+      <div class="who parents">
+        <div class="tag">parents</div>
+        <h3>"What did I miss?"</h3>
+        <p>The console. Conflict alerts, RSVP suggestions, weekly digest, the Today view. Plus the ability to talk to the swarm conversationally for anything else.</p>
+        <div class="ex">"Heads up: Eva and Owen both have practice Tuesday at 5. You can only cover one. Want me to ask grandma to take Owen?"</div>
+      </div>
+      <div class="who grandparents">
+        <div class="tag">grandparents</div>
+        <h3>"Just show me this week."</h3>
+        <p>A read-only, large-text web view of the next seven days. No setup, no app store, no passwords. A bookmark on the home screen and that's it.</p>
+        <div class="ex">A single page: who has what, when, where. Optionally a Sunday morning text with the same.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="s" id="contribute">
+  <div class="wrap">
+    <div class="cta">
+      <h2>This is being built in the open.</h2>
+      <p>
+        The roadmap is public. The kanban is in this repo. The codebase, prompts, agent definitions,
+        and schema are all open source under a permissive license. If you've ever rewritten the same
+        chalkboard for the fifth time this month, you're the person we're building this with.
+      </p>
+      <div class="links">
+        <a class="primary" href="https://github.com/">github · done</a>
+        <a href="kanban.html">execution kanban</a>
+        <a href="#how">architecture</a>
+        <a href="mailto:hello@done.family">say hi</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div>done &middot; open-source infrastructure for the work of family</div>
+    <div class="mono">vision draft &middot; 2026-05-23</div>
+  </div>
+</footer>
+
+</body>
+</html>
