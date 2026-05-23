@@ -5,7 +5,7 @@
 
 ## Orientation
 
-The old plan (`~/.claude/plans/we-are-creating-a-silly-sketch.md`) was organized by file ownership — eight parallel streams cutting through `server/`, `web/`, `mcp/`, etc. That layout is great for parallel implementation but bad for asking the question that matters: *what does a family actually get when we ship M1?*
+The old plan (~/.gemini/antigravity/brain/1b0e8601-4783-4a4a-a7a8-e73900160ec8/implementation_plan.md) was organized by file ownership — eight parallel streams cutting through `server/`, `web/`, `mcp/`, etc. That layout is great for parallel implementation but bad for asking the question that matters: *what does a family actually get when we ship M1?*
 
 This roadmap reorganizes the same work around **end-to-end workflows**. Each workflow is a slice that a real family member experiences. Workflows depend on shared substrate (adapters, schema, agent runtime), but the unit of progress is the workflow, not the file.
 
@@ -19,7 +19,7 @@ The vision specifies:
 - **Surfaces**: Web console (parents), read-only weekly view (grandparents), SMS/Telegram (kids + parents).
 - **Hosting**: self-hosted Docker stack. Bring-your-own Google API key.
 
-The existing scaffold at `../family-center/` was built against Anthropic's SDK. **Stack migration is M0.1** below — first material work before any new workflow lands.
+The existing scaffold at `../family-center/` is built against Google Gemini / @google/genai. **Stack migration is M0.1** below — first material work before any new workflow lands.
 
 ## Workflow inventory
 
@@ -51,15 +51,15 @@ Each workflow has a stable ID (`W##`) used in the kanban and PRs.
 
 This is the work that has to land before any workflow runs end-to-end.
 
-### M0.1 Stack migration (Anthropic → Google Gen AI)
+### M0.1 Stack migration (Google Gemini / @google/genai)
 
-**Why**: Vision specifies Gemini 3.5 Flash + Agent Engine. The scaffold at `../family-center/` uses `@anthropic-ai/sdk`. We unify on Google before building out workflows.
+**Why**: Vision specifies Gemini 3.5 Flash + Agent Engine. The scaffold at `../family-center/` uses `@google/genai`. We unify on Google before building out workflows.
 
 **Touch points**:
 - `server/src/ai/chatAgent.ts` — rewrite against `@google/genai` `ai.models.generateContentStream` with function-calling.
 - Tool definitions in `server/src/mcp/tools/**` — Zod schemas stay; convert to Gemini's `FunctionDeclaration` shape at registry export time.
-- `server/package.json` — drop `@anthropic-ai/sdk`, add `@google/genai`.
-- `.env.example` — replace `ANTHROPIC_API_KEY` with `GOOGLE_API_KEY` (or `GOOGLE_APPLICATION_CREDENTIALS` for Vertex/Agent Engine path).
+- `server/package.json` — uses `@google/genai`.
+- `.env.example` — uses `GEMINI_API_KEY` (or `GOOGLE_APPLICATION_CREDENTIALS` for Vertex/Agent Engine path).
 - README + vision references.
 
 **Out of scope here**: full Agent Engine deployment. That comes in M3 when scheduled agents start running. M0.1 just gets the in-process chat agent on Gemini.
@@ -332,7 +332,7 @@ Reads never require confirmation. Sensitive reads (e.g. `searchInbox` over Gmail
 ## Status snapshot (2026-05-23)
 
 - **M0 substrate**: ~85% — scaffold exists, three blockers + stack migration remain.
-- **M1**: not started end-to-end; some pieces (OAuth, calendar adapter shape) scaffolded but Anthropic-bound.
+- **M1**: not started end-to-end; some pieces (OAuth, calendar adapter shape) scaffolded but Gemini-bound.
 - **M2 / M3 / M4 / M5**: not started.
 
 The kanban at [`kanban.html`](kanban.html) is the live view of where individual streams sit. This roadmap should be updated whenever a workflow milestone shifts.

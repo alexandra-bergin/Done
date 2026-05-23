@@ -217,7 +217,7 @@
       <div class="card done">
         <span class="id">P0</span><h3>.env.example</h3>
         <div class="body">
-          <p>All required vars documented: MASTER_KEY, HOUSEHOLD_PASSPHRASE, ANTHROPIC_API_KEY, GOOGLE_*, TELEGRAM_*, TWILIO_*, REDIS_URL, DATABASE_URL, rate limits.</p>
+          <p>All required vars documented: MASTER_KEY, HOUSEHOLD_PASSPHRASE, GEMINI_API_KEY, GOOGLE_*, TELEGRAM_*, TWILIO_*, REDIS_URL, DATABASE_URL, rate limits.</p>
         </div>
         <div class="paths">.env.example</div>
       </div>
@@ -325,7 +325,7 @@
       <div class="card active">
         <span class="id">1.7</span><h3>Chat agent + write tools</h3>
         <div class="body">
-          <p>Streaming Anthropic agent loop, 4 write tools (<code>add_task</code>, <code>rsvp_event</code>, <code>snooze_alert</code>, <code>create_calendar_event</code>) w/ YES-confirmation, Redis token bucket, history persistence.</p>
+          <p>Streaming Google Gemini agent loop, 4 write tools (<code>add_task</code>, <code>rsvp_event</code>, <code>snooze_alert</code>, <code>create_calendar_event</code>) w/ YES-confirmation, Redis token bucket, history persistence.</p>
         </div>
         <div class="paths">server/src/ai/chatAgent.ts · mcp/tools/write/** · chat/{dispatcher,confirmations,rateLimit}.ts</div>
         <div class="tags"><span class="tag dep">← 1.4 read tools</span></div>
@@ -471,7 +471,7 @@
 </section>
 
 <footer>
-  Plan source: <code>~/.claude/plans/we-are-creating-a-silly-sketch.md</code>
+  Plan source: <code>~/.gemini/antigravity/brain/1b0e8601-4783-4a4a-a7a8-e73900160ec8/implementation_plan.md</code>
   · Repo: <code>~/Documents/GitHub/family-center</code>
   · Open this file directly in a browser (<code>open kanban.html</code>).
 </footer>
